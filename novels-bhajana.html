@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novels &amp; Bhajana Books — Bhramari Book Mart</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero category-page-hero novels-bhajana-animation">
+    <div class="container category-hero-grid">
+      <div class="category-hero-copy"><div class="crumbs"><a href="index.html">Home</a> / Novels &amp; Bhajana</div>
+    <h1>Novels &amp; Bhajana Books</h1>
+    <p class="lead">Stories that stay with you and songs that bring the family together — in Kannada and English.</p></div>
+      <div class="category-animation-stage" aria-label="Interactive 3D novels and Bhajana books animation">
+        <iframe src="3d-stories-songs.html" title="Interactive 3D novels and Bhajana books animation" loading="eager" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="novels">
+    <div class="container">
+      <div class="section-head"><div><span class="eyebrow">English &amp; Kannada</span><h2>All novels</h2><p class="lead" style="margin:8px 0 0">Browse stories in English and Kannada, from memorable classics to contemporary reads.</p></div>
+        <div class="chips" id="novelLang" aria-label="Filter by language"></div>
+        <div class="chips" id="novelAge" aria-label="Filter by age group"></div>
+        <div class="chips" id="novelActivity" aria-label="Filter by book type"></div></div>
+      <div class="result-count" id="novelCount"></div>
+      <div class="grid" id="novelGrid"></div>
+    </div>
+  </section>
+
+  <!-- Bhajana -->
+  <section class="section" id="bhajana">
+    <div class="container">
+      <div class="section-head"><div><h2>Bhajana books</h2><p class="lead" style="margin:8px 0 0">Find devotional song collections, stotras and prayer books for home worship and group singing.</p></div></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Language</strong></p><div class="chips" id="bhajanaLang" style="margin-bottom:12px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Age group (optional)</strong></p><div class="chips" id="bhajanaAge" style="margin-bottom:12px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Book type</strong></p><div class="chips" id="bhajanaActivity" style="margin-bottom:24px"></div>
+      <div class="result-count" id="bhajanaCount"></div><div class="grid" id="bhajanaGrid"></div>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  const novels = BBM.cats('novels'), bhajana = BBM.cats('bhajana');
+  BBM.mountFilterable({ grid: '#novelGrid', count: '#novelCount', books: novels, bars: [{ el: '#novelLang', key: 'lang' }, { el: '#novelAge', key: 'age' }, { el: '#novelActivity', key: 'activity' }] });
+  BBM.mountFilterable({ grid: '#bhajanaGrid', count: '#bhajanaCount', books: bhajana, bars: [{ el: '#bhajanaLang', key: 'lang' }, { el: '#bhajanaAge', key: 'age' }, { el: '#bhajanaActivity', key: 'activity' }] });
+  BBM.reveal(document);
+});
+</script>
+</body>
+</html>

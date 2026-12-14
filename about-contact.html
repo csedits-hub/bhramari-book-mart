@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About &amp; Contact — Bhramari Book Mart, Belthangadi</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero"><div class="container">
+    <div class="crumbs"><a href="index.html">Home</a> / About &amp; Contact</div>
+    <h1>About the store &amp; how to reach us</h1>
+    <p class="lead">An independent bookshop at Illantila, Belthangadi — serving readers, students and families across Dakshina Kannada.</p>
+  </div></section>
+
+  <!-- Story + hours -->
+  <section class="section">
+    <div class="container split">
+      <div data-reveal>
+        <span class="eyebrow">Our story</span>
+        <h2>A neighbourhood bookshop, now online</h2>
+        <!-- Shop owner: edit this story to add your own history, founding year and photos. -->
+        <p>Bhramari Book Mart is an independent bookstore at Illantila, Belthangadi. We stock Kannada and English novels, bhajana books, dictionaries, competitive exam guides, kids' colouring and craft books, and books on herbal medicine and food preparation.</p>
+        <p>This website lets you browse the shelves from home, order online, and talk to us directly on WhatsApp — the same friendly service you get at the counter.</p>
+        <a class="btn btn-primary" href="catalog.html">Browse the catalog</a>
+      </div>
+      <div class="panel" data-reveal>
+        <h3>Store hours</h3>
+        <!-- Shop owner: please set your real opening hours here. -->
+        <table class="hours">
+          <tr><td>Monday – Saturday</td><td>9:30 AM – 7:30 PM</td></tr>
+          <tr><td>Sunday</td><td>Please call or WhatsApp</td></tr>
+        </table>
+        <p class="note" style="margin-top:16px">Sample hours — the shop can update these. For the latest timings, call or message us on WhatsApp.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact cards -->
+  <section class="section alt">
+    <div class="container">
+      <div class="section-head" data-reveal><div><span class="eyebrow">Get in touch</span><h2>Call, write or message</h2></div></div>
+      <div class="contact-cards">
+        <a class="contact-card" data-reveal href="tel:+918296352905"><div class="ico" id="ci1"></div><h3>Phone</h3><p>+91 8296352905</p></a>
+        <a class="contact-card wa" data-reveal target="_blank" rel="noopener" href="https://wa.me/918296352905?text=Hello%20Bhramari%20Book%20Mart"><div class="ico" id="ci2"></div><h3>WhatsApp</h3><p>+91 8296352905</p></a>
+        <a class="contact-card" data-reveal href="mailto:bhramaribooks2025@gmail.com"><div class="ico" id="ci3"></div><h3>Email</h3><p style="word-break:break-all">bhramaribooks2025@gmail.com</p></a>
+        <a class="contact-card" data-reveal target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Illantila%2C+Belthangadi+574241%2C+Karnataka"><div class="ico" id="ci4"></div><h3>Visit</h3><p>Illantila, Belthangadi 574241, D.K., Karnataka</p></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bulk form -->
+  <section class="section" id="bulk">
+    <div class="container split">
+      <div data-reveal>
+        <span class="eyebrow">Schools · libraries · institutes</span>
+        <h2>Bulk &amp; school order enquiry</h2>
+        <p class="lead">Tell us what you need and how many. We will reply on WhatsApp with availability and a quote.</p>
+      </div>
+      <form class="card-box" id="bulkForm" novalidate data-reveal>
+        <div class="form-grid">
+          <div class="field"><label for="b-name">Your name *</label><input id="b-name" required autocomplete="name"></div>
+          <div class="field"><label for="b-org">School / organisation</label><input id="b-org" autocomplete="organization"></div>
+          <div class="field"><label for="b-phone">Mobile number *</label><input id="b-phone" inputmode="numeric" maxlength="10" required autocomplete="tel-national"></div>
+          <div class="field"><label for="b-qty">Approx. number of books</label><input id="b-qty" inputmode="numeric" placeholder="e.g. 100"></div>
+          <div class="field full"><label for="b-type">Category</label>
+            <select id="b-type"><option>Novels</option><option>Bhajana books</option><option>Dictionaries</option><option>Competitive exam guides</option><option>Kids colouring books</option><option>Craft books</option><option>Herbal medicine books</option><option>Food preparation books</option><option>Mixed</option></select></div>
+          <div class="field full"><label for="b-msg">Details</label><textarea id="b-msg" placeholder="Titles, language, deadline…"></textarea></div>
+        </div>
+        <p id="bulkErr" class="note" style="display:none;margin-bottom:12px" role="alert"></p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button type="submit" class="btn btn-green">Send enquiry on WhatsApp</button>
+          <button type="button" class="btn btn-ghost" id="bulkMail">Send by email</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Map -->
+  <section class="section alt">
+    <div class="container">
+      <div class="section-head" data-reveal><div><span class="eyebrow">Find us</span><h2>Illantila, Belthangadi</h2></div></div>
+      <iframe class="map" title="Map of Bhramari Book Mart, Illantila, Belthangadi" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://www.google.com/maps?q=Illantila,+Belthangadi+574241,+Karnataka&output=embed"></iframe>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  const $ = id => document.getElementById(id);
+  [['ci1', 'phone'], ['ci2', 'wa'], ['ci3', 'mail'], ['ci4', 'pin']].forEach(([id, n]) => $(id).innerHTML = BBM.ICON[n].replace(/width="\d+" height="\d+"/, 'width="22" height="22"'));
+  $('b-phone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+
+  function build() {
+    const err = $('bulkErr'); err.style.display = 'none';
+    if (!$('b-name').value.trim()) { err.textContent = 'Please enter your name.'; err.style.display = 'block'; $('b-name').focus(); return null; }
+    if (!/^[6-9]\d{9}$/.test($('b-phone').value)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; err.style.display = 'block'; $('b-phone').focus(); return null; }
+    return '*Bulk / school order enquiry*\nName: ' + $('b-name').value.trim() + '\nOrganisation: ' + ($('b-org').value.trim() || '-') + '\nMobile: ' + $('b-phone').value +
+      '\nCategory: ' + $('b-type').value + '\nApprox. books: ' + ($('b-qty').value.trim() || '-') + '\nDetails: ' + ($('b-msg').value.trim() || '-');
+  }
+  $('bulkForm').addEventListener('submit', e => { e.preventDefault(); const t = build(); if (t) window.open('https://wa.me/918296352905?text=' + encodeURIComponent(t), '_blank', 'noopener'); });
+  $('bulkMail').addEventListener('click', () => { const t = build(); if (t) location.href = 'mailto:bhramaribooks2025@gmail.com?subject=' + encodeURIComponent('Bulk order enquiry') + '&body=' + encodeURIComponent(t.replace(/\*/g, '')); });
+  BBM.reveal(document);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Good books deserve a thoughtful home</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d1512}
+  canvas{display:block;width:100%;height:100%;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Books flying together to build a 3D house with glowing windows"></canvas>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const colours = ['#c4572b','#2f7d55','#35569e','#a83d68','#b8862c','#6d4a99','#9c3438','#3f6f73'];
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// every book is a box: centre, size, colour and the moment it arrives
+const books = [];
+function book(x, y, z, w, h, d, side){
+  books.push({x, y, z, w, h, d, side, c: colours[Math.floor(rnd()*colours.length)],
+    delay: books.length*.028, from: [(rnd() - .5)*520, 180 + rnd()*200, (rnd() - .5)*300]});
+}
+for(let floor = 0; floor < 2; floor++){
+  for(let i = 0; i < 12; i++) book(-101 + i*18.4, floor*62 + 29, -68, 17, 50 + rnd()*9, 14, false);
+  for(const x of [-103, 103]) for(let i = 0; i < 6; i++) book(x, floor*62 + 29, -48 + i*22, 14, 50 + rnd()*9, 20, true);
+  book(0, floor*62 + 60, -68, 226, 6, 20, false);          // wooden shelf
+  books[books.length - 1].c = '#8a5c36';
+}
+const built = books.length*.028 + 1;
+
+let W, H, K, yaw = 0, pitch = .2, mx = 0, start = null;
+function size(){
+  const d = Math.min(devicePixelRatio, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  K = Math.min(W/390, H/285);
+}
+function project([x,y,z]){
+  const rx = x*Math.cos(yaw) - z*Math.sin(yaw), rz = x*Math.sin(yaw) + z*Math.cos(yaw);
+  const up = y*Math.cos(pitch) + rz*Math.sin(pitch), depth = rz*Math.cos(pitch) - y*Math.sin(pitch);
+  const f = 700/(700 + depth);
+  return {x: W/2 + rx*f*K, y: H*.86 - up*f*K, z: depth, f: f*K};
+}
+function shade(hex, m){
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.min(255, v*m) | 0).join(',') + ')';
+}
+function poly(pts, fill, glow){
+  g.beginPath(); pts.forEach((p,i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath();
+  g.shadowColor = '#ffbe55'; g.shadowBlur = glow || 0;
+  g.fillStyle = fill; g.fill(); g.shadowBlur = 0;
+}
+function boxFaces(b, p, list){
+  const [x,y,z] = p, a = b.w/2, h = b.h/2, c = b.d/2;
+  const v = [[-a,-h,-c],[a,-h,-c],[a,h,-c],[-a,h,-c],[-a,-h,c],[a,-h,c],[a,h,c],[-a,h,c]]
+    .map(q => project([x+q[0], y+q[1], z+q[2]]));
+  [[0,1,2,3,1],[5,4,7,6,.6],[4,0,3,7,.75],[1,5,6,2,.75],[3,2,6,7,1.25]].forEach(([i,j,k,l,light]) => {
+    const q = [v[i],v[j],v[k],v[l]];
+    const area = q.reduce((s,m,n) => s + m.x*q[(n+1)%4].y - q[(n+1)%4].x*m.y, 0);
+    if(area >= 0) return;                                    // facing away
+    const spine = b.h > 20 && (b.side ? light === .75 : light === 1);
+    list.push({z: (q[0].z + q[1].z + q[2].z + q[3].z)/4, q, fill: shade(b.c, light), spine});
+  });
+}
+const lerp = (a, b, t) => ({x: a.x + (b.x - a.x)*t, y: a.y + (b.y - a.y)*t});
+const ease = t => { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); };
+
+function draw(ms){
+  if(start === null) start = ms;
+  const t = still ? 60 : (ms - start)/1000;
+  yaw = (still ? .35 : Math.sin(t*.35)*.5) + mx*.35;
+  const bg = g.createRadialGradient(W/2, H*.55, 0, W/2, H*.55, W*.65);
+  bg.addColorStop(0, '#31452f'); bg.addColorStop(1, '#0d1512');
+  g.fillStyle = bg; g.fillRect(0,0,W,H);
+  const floor = [];
+  for(let i = 0; i < 40; i++){ const a = i/40*6.283; floor.push(project([Math.cos(a)*165, -2, Math.sin(a)*125])); }
+  poly(floor, '#d99b5226');
+
+  const faces = [];
+  books.forEach(b => {
+    const k = ease((t - b.delay)/.9);
+    if(k > 0) boxFaces(b, [b.x, b.y, b.z].map((v,i) => b.from[i] + (v - b.from[i])*k), faces);
+  });
+  faces.sort((a,b) => b.z - a.z).forEach(f => {
+    poly(f.q, f.fill);
+    if(f.spine) for(const s of [.2, .78]) poly([lerp(f.q[0],f.q[3],s), lerp(f.q[1],f.q[2],s), lerp(f.q[1],f.q[2],s+.06), lerp(f.q[0],f.q[3],s+.06)], '#f4e3b8aa');
+  });
+
+  // door and windows light up once the walls stand
+  const lit = ease((t - built)/.8);
+  if(lit > 0){
+    g.globalAlpha = lit;
+    const flicker = 16 + Math.sin(t*3)*5;
+    const rect = (x, y, w, h, fill, glow) => poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p => project([p[0], p[1], -77])), fill, glow);
+    rect(-23, 0, 46, 62, '#5a3a24'); rect(-18, 0, 36, 57, '#ffcf77', flicker);
+    for(const x of [-84, 40]){
+      rect(x-4, 70, 52, 42, '#5a3a24'); rect(x, 74, 44, 34, '#ffd98a', flicker);
+      rect(x+20, 74, 4, 34, '#5a3a24'); rect(x, 89, 44, 4, '#5a3a24');
+    }
+    g.globalAlpha = 1;
+  }
+
+  // gable, then the roof: a big open book resting face down
+  const drop = (1 - ease((t - built + .6)/1.1))*320;
+  if(drop < 319){
+    const P = (x,y,z) => project([x, y + drop, z]);
+    poly([P(-110,124,-72), P(110,124,-72), P(0,200,-72)], '#6b4429');
+    [-1, 1].map(s => ({s, z: P(s*66,165,0).z})).sort((a,b) => b.z - a.z).forEach(({s}) => {
+      const sheet = (dy, over) => [P(0,208+dy,-90-over), P(s*136,112+dy,-90-over), P(s*136,112+dy,90+over), P(0,208+dy,90+over)];
+      poly(sheet(-9, -5), '#f4ead2');
+      poly(sheet(0, 0), s < 0 ? '#b0491f' : '#c8602c');
+      g.strokeStyle = '#f4e3b8aa'; g.lineWidth = 2;
+      g.beginPath(); [P(s*12,200,-80), P(s*124,121,-80), P(s*124,121,80), P(s*12,200,80)].forEach((p,i) => i ? g.lineTo(p.x,p.y) : g.moveTo(p.x,p.y));
+      g.closePath(); g.stroke();
+    });
+  }
+
+  // letters drifting up from the finished home
+  if(t > built + .5 && !still) ['ಅ','A','ಕ','B','ಮ','C','ಓ','D'].forEach((ch,i) => {
+    const p = ((t - built)*.11 + i/8) % 1;
+    const q = project([Math.sin(i*2.4 + p*5)*(40 + p*130), 190 + p*80, Math.cos(i*2.4)*50]);
+    g.globalAlpha = Math.min(1, p*5, (1-p)*3);
+    g.font = 'bold ' + 17*q.f + 'px Georgia'; g.fillStyle = '#ffd98a'; g.textAlign = 'center';
+    g.fillText(ch, q.x, q.y);
+  });
+  g.globalAlpha = 1;
+  if(!still) requestAnimationFrame(draw);
+}
+cv.addEventListener('pointermove', e => { mx = e.offsetX/W - .5; if(still) draw(0); });
+cv.addEventListener('pointerleave', () => mx = 0);
+cv.addEventListener('click', () => start = null);           // click to build again
+addEventListener('resize', () => { size(); if(still) draw(0); });
+size();
+// begin building only when the customer scrolls to it
+new IntersectionObserver(([e], o) => { if(e.isIntersecting){ o.disconnect(); requestAnimationFrame(draw); } }, {threshold: .2}).observe(cv);
+</script>
+</body>
+</html>

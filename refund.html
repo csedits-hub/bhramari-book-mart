@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Read the Bhramari Book Mart refund policy and submit a refund request through WhatsApp.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.refund-content{max-width:820px;margin:0 auto}.refund-content h2{margin-top:1.8rem}.refund-content p,.refund-content li{line-height:1.8}.refund-panel{padding:clamp(1.2rem,3vw,2rem);border:1px solid var(--line,rgba(255,255,255,.15));border-radius:18px;background:rgba(255,255,255,.035);margin-top:1.5rem}.refund-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.refund-field{display:flex;flex-direction:column;gap:.45rem}.refund-field.full{grid-column:1/-1}.refund-field label{font-weight:600}.refund-field input,.refund-field textarea,.refund-field select{width:100%;box-sizing:border-box;padding:.85rem 1rem;border:1px solid var(--line,rgba(255,255,255,.2));border-radius:10px;background:rgba(0,0,0,.15);color:inherit;font:inherit}.refund-field textarea{min-height:110px;resize:vertical}.refund-submit{grid-column:1/-1;justify-self:start;border:0;cursor:pointer}.refund-note{padding:1rem;border-radius:12px;background:rgba(180,83,9,.12);border:1px solid rgba(180,83,9,.35)}.refund-content a{overflow-wrap:anywhere}@media(max-width:600px){.refund-form{grid-template-columns:1fr}.refund-field.full,.refund-submit{grid-column:auto}}
+</style>
+<title>Refund Request — Bhramari Book Mart</title>
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+<section class="page-hero"><div class="container"><div class="crumbs"><a href="index.html">Home</a> / Refund</div><span class="eyebrow">Customer support</span><h1>Refund Request</h1><p class="lead">Read the refund policy and send your request directly to Bhramari Book Mart on WhatsApp.</p></div></section>
+<section class="section"><div class="container refund-content">
+<div class="refund-note"><strong>Refund policy</strong><ul><li>Submit your refund request within <strong>24 hours of delivery</strong>.</li><li>Approved eligible refunds are for <strong>50% of the eligible purchase amount</strong>.</li><li>Approved refunds are processed within <strong>5–6 working days</strong>.</li><li>Every request is reviewed by the shop. Submitting a request does not mean the refund is automatically approved.</li></ul><p>See the full <a href="store-policies.html">Terms &amp; Store Policies</a>.</p></div>
+<div class="refund-panel"><h2>Submit a refund request</h2><p>Fill in the details below. When you click the button, WhatsApp will open with your message prepared. Please review and send it to the shop.</p>
+<form class="refund-form" id="refundForm">
+<div class="refund-field"><label for="refundName">Your name *</label><input id="refundName" name="name" autocomplete="name" required maxlength="100" placeholder="Full name"></div>
+<div class="refund-field"><label for="refundPhone">Your phone number *</label><input id="refundPhone" name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="Phone number"></div>
+<div class="refund-field"><label for="refundOrder">Order number / order details *</label><input id="refundOrder" name="order" required maxlength="120" placeholder="Order number or book details"></div>
+<div class="refund-field"><label for="refundDelivery">Delivery date *</label><input id="refundDelivery" name="delivery" type="date" required></div>
+<div class="refund-field full"><label for="refundReason">Reason for refund *</label><select id="refundReason" name="reason" required><option value="">Choose a reason</option><option>Book damaged</option><option>Wrong book received</option><option>Order issue</option><option>Other</option></select></div>
+<div class="refund-field full"><label for="refundDetails">Additional details</label><textarea id="refundDetails" name="details" maxlength="1000" placeholder="Describe the issue (optional)"></textarea></div>
+<button class="btn btn-green refund-submit" type="submit">Submit Refund Request on WhatsApp ↗</button>
+</form></div>
+</div></section>
+</main><div id="site-footer"></div>
+<script src="data.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="cloud-config.js"></script><script src="cloud-store.js"></script><script src="app.js"></script>
+<script>
+document.getElementById('refundForm').addEventListener('submit', function(event){
+ event.preventDefault();
+ const f = new FormData(event.currentTarget);
+ const message = [
+  'Hello Bhramari Book Mart, I would like to submit a refund request.',
+  'Name: ' + f.get('name'),
+  'Phone: ' + f.get('phone'),
+  'Order number / details: ' + f.get('order'),
+  'Delivery date: ' + f.get('delivery'),
+  'Reason: ' + f.get('reason'),
+  'Additional details: ' + (f.get('details') || 'Not provided'),
+  '',
+  'I understand that refund requests must be made within 24 hours of delivery, approved eligible refunds are 50%, and approved refunds are processed within 5–6 working days. Please review my request.'
+ ].join('\n');
+ window.open('https://wa.me/918296352905?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+});
+</script>
+</body></html>

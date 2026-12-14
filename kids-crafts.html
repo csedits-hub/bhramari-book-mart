@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Colouring &amp; Craft Books — Bhramari Book Mart</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero category-page-hero kids-crafts-animation">
+    <div class="container category-hero-grid">
+      <div class="category-hero-copy"><div class="crumbs"><a href="index.html">Home</a> / Kids &amp; Crafts</div>
+    <h1>Kids Colouring &amp; Craft Books</h1>
+    <p class="lead">Screen-free fun for little hands — pick by age group and by the kind of activity.</p></div>
+      <div class="category-animation-stage" aria-label="Interactive 3D kids colouring and craft books animation">
+        <iframe src="3d-kids-craft-pro.html" title="Interactive 3D kids colouring and craft books animation" loading="eager" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="colouring">
+    <div class="container">
+      <div class="section-head"><div><span class="eyebrow">Colour &amp; learn</span><h2>Kids colouring books</h2><p class="lead" style="margin:8px 0 0">Encourage creativity and early learning with colouring pages and fun activities for different age groups.</p></div></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Age group</strong></p>
+      <div class="chips" id="colAge" style="margin-bottom:16px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Activity</strong></p>
+      <div class="chips" id="colAct" style="margin-bottom:24px"></div>
+      <div class="result-count" id="colCount"></div>
+      <div class="grid" id="colGrid"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="crafts">
+    <div class="container">
+      <div class="section-head"><div><span class="eyebrow">Make something</span><h2>Craft books</h2><p class="lead" style="margin:8px 0 0">Discover hands-on projects using paper, simple materials and creative techniques for home or classroom.</p></div></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Age group</strong></p>
+      <div class="chips" id="crAge" style="margin-bottom:16px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Craft type</strong></p>
+      <div class="chips" id="crAct" style="margin-bottom:24px"></div>
+      <div class="result-count" id="crCount"></div>
+      <div class="grid" id="crGrid"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="panel" data-reveal>
+        <div class="split">
+          <div><span class="eyebrow">School &amp; classroom orders</span><h2>Buying for a class or a camp?</h2><p class="lead">We handle bulk orders for schools, anganwadis and summer camps.</p></div>
+          <div style="text-align:right"><a class="btn btn-primary" href="about-contact.html#bulk">Send a bulk enquiry</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  BBM.mountFilterable({ grid: '#colGrid', count: '#colCount', books: BBM.cats('colouring'), bars: [{ el: '#colAge', key: 'age' }, { el: '#colAct', key: 'activity' }] });
+  BBM.mountFilterable({ grid: '#crGrid', count: '#crCount', books: BBM.cats('crafts'), bars: [{ el: '#crAge', key: 'age' }, { el: '#crAct', key: 'activity' }] });
+  BBM.reveal(document);
+});
+</script>
+</body>
+</html>

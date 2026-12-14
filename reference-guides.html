@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dictionaries &amp; Competitive Exam Guides — Bhramari Book Mart</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero category-page-hero reference-guides-animation">
+    <div class="container category-hero-grid">
+      <div class="category-hero-copy"><div class="crumbs"><a href="index.html">Home</a> / Reference &amp; Exams</div>
+    <h1>Dictionaries &amp; Competitive Exam Guides</h1>
+    <p class="lead">Trusted reference books for students and job aspirants — Oxford, English and Kannada dictionaries, and guides for KAS, banking, SSC and more.</p></div>
+      <div class="category-animation-stage" aria-label="Interactive 3D staircase to success and exam guides animation">
+        <iframe src="3d-success-stairs.html" title="Interactive 3D staircase to success and exam guides animation" loading="eager" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="dictionaries">
+    <div class="container">
+      <div class="section-head">
+        <div><span class="eyebrow">Reference shelf</span><h2>Dictionaries</h2><p class="lead" style="margin:0">Oxford, English–Kannada and Kannada–English.</p></div>
+        <div class="chips" id="dictSubject" aria-label="Filter dictionaries by subject"></div>
+        <div class="chips" id="dictLang" aria-label="Filter dictionaries by language"></div>
+        <div class="chips" id="dictActivity" aria-label="Filter dictionaries by book type"></div>
+      </div>
+      <div class="result-count" id="dictCount"></div>
+      <div class="grid" id="dictGrid"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="exams">
+    <div class="container">
+      <div class="section-head">
+        <div><span class="eyebrow">Exam preparation</span><h2>Competitive exam guide books</h2><p class="lead" style="margin:8px 0 0">Prepare for KAS, banking, SSC and other competitive exams with study guides and practice resources.</p></div>
+      </div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Exam</strong></p>
+      <div class="chips" id="examType" style="margin-bottom:16px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Subject</strong></p>
+      <div class="chips" id="examSubject" style="margin-bottom:16px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Language</strong></p><div class="chips" id="examLang" style="margin-bottom:16px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Age group (optional)</strong></p><div class="chips" id="examAge" style="margin-bottom:16px"></div>
+      <p class="result-count" style="margin-bottom:8px"><strong>Activity / book type</strong></p><div class="chips" id="examActivity" style="margin-bottom:24px"></div>
+      <div class="result-count" id="examCount"></div>
+      <div class="grid" id="examGrid"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="panel" data-reveal style="text-align:center">
+        <h2>Need a specific edition?</h2>
+        <p class="lead" style="margin-inline:auto">Tell us the exam and the year — we will help you find the right book.</p>
+        <a class="btn btn-green" target="_blank" rel="noopener" href="https://wa.me/918296352905?text=Hello%2C%20I%20need%20help%20choosing%20an%20exam%20guide%20book.">Ask on WhatsApp</a>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  BBM.mountFilterable({ grid: '#dictGrid', count: '#dictCount', books: BBM.cats('dictionaries'), bars: [{ el: '#dictSubject', key: 'subject' }, { el: '#dictLang', key: 'lang' }, { el: '#dictActivity', key: 'activity' }] });
+  BBM.mountFilterable({ grid: '#examGrid', count: '#examCount', books: BBM.cats('exams'), bars: [{ el: '#examType', key: 'exam' }, { el: '#examSubject', key: 'subject' }, { el: '#examLang', key: 'lang' }, { el: '#examAge', key: 'age' }, { el: '#examActivity', key: 'activity' }] });
+  BBM.reveal(document);
+});
+</script>
+</body>
+</html>

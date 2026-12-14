@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Herbal Medicine &amp; Food Preparation Books - Bhramari Book Mart</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d1512}
+  canvas{display:block;width:100%;height:100%}
+  :root{--ink:#f4ecda;--muted:#c9c4b0;--gold:#e6c273;--panel:rgba(13,21,18,.74);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sign{position:fixed;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .8s;
+    font:600 clamp(12px,1.8vw,18px) 'Playfair Display',Georgia,serif;color:#2b1d0e;background:linear-gradient(160deg,#f1e6c9,#dcc89b);
+    padding:.5em 1em;border-radius:2px;box-shadow:0 8px 18px #000b,inset 0 0 12px rgba(120,80,20,.25)}
+  .sign::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:1em;background:#cdb98c;transform:translateX(-50%)}
+  .grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;opacity:.09;mix-blend-mode:overlay;animation:grain .8s steps(4) infinite;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(0,0)}}
+  .fade{position:fixed;inset:0;background:#0d1512;pointer-events:none;animation:out 2.4s .2s ease-in forwards}
+  @keyframes out{to{opacity:0;visibility:hidden}}
+  @media (prefers-reduced-motion:reduce){.grain{animation:none}.fade{animation-duration:.01s;animation-delay:0s}}
+  .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 52%,rgba(0,0,0,.6) 100%)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Herbs ground in a stone mortar beside a clay pot cooking on a fire, with herbal medicine and cooking books"></canvas>
+<div class="vig" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="fade" aria-hidden="true"></div>
+<div class="sign" id="s1">Herbal medicine books</div>
+<div class="sign" id="s2">Food &amp; cooking books</div>
+<script>
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {antialias: true});
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!gl) document.body.innerHTML = '<p style="color:#F4EFE6;font:18px sans-serif;text-align:center;padding:40px">Herbal medicine and cooking books.</p>';
+else {
+
+/* ---------- shaders ---------- */
+function program(vs, fs){
+  const p = gl.createProgram();
+  for(const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]){
+    const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  const u = {}; 
+  return {p, u: n => u[n] || (u[n] = gl.getUniformLocation(p, n))};
+}
+const main = program(`
+layout(location=0) in vec3 P; layout(location=1) in vec3 N; layout(location=2) in vec2 T;
+uniform mat4 VP, LVP; out vec3 p, n; out vec2 t; out vec4 lp;
+void main(){ p = P; n = N; t = T; lp = LVP*vec4(P,1.); gl_Position = VP*vec4(P,1.); }`, `
+in vec3 p, n; in vec2 t; in vec4 lp; out vec4 o;
+uniform sampler2D map; uniform highp sampler2DShadow shadow;
+uniform vec3 eye, flame; uniform float rough, metal, flick, emit;
+float ggx(vec3 N, vec3 V, vec3 L, float r){
+  vec3 H = normalize(V+L); float a = r*r, d = max(dot(N,H),0.), k = d*d*(a*a-1.)+1.;
+  return a*a/(3.1416*k*k) / (4.*max(dot(N,V),.25));
+}
+void main(){
+  vec3 base = pow(texture(map,t).rgb, vec3(2.2));
+  vec3 N = normalize(n), V = normalize(eye-p); if(dot(N,V) < 0.) N = -N;
+  vec3 F0 = mix(vec3(.04), base, metal), diff = base*(1.-metal);
+  // soft shadows from the evening window light
+  vec3 s = lp.xyz/lp.w*.5+.5; float lit = 0.;
+  for(int x=-2;x<=2;x++) for(int y=-2;y<=2;y++) lit += texture(shadow, vec3(s.xy+vec2(x,y)/900., s.z-.0025));
+  lit /= 25.;
+  vec3 K = normalize(vec3(-.55,.75,.45));
+  vec3 c = (diff + F0*ggx(N,V,K,rough)) * max(dot(N,K),0.) * vec3(1.5,1.3,1.08) * lit;
+  // warm light from the oil lamp
+  vec3 d = flame-p; float dist = length(d); vec3 L = d/dist;
+  c += (diff + F0*ggx(N,V,L,rough)) * max(dot(N,L),0.) * vec3(1.,.55,.2) * 2.4*flick/(1.+dist*dist*.8);
+  // room light and reflections
+  float up = N.y*.5+.5; c += diff*mix(vec3(.07,.05,.035), vec3(.24,.24,.24), up);
+  vec3 R = reflect(-V,N);
+  c += F0*metal*(mix(vec3(.08,.05,.03), vec3(.5,.42,.34), smoothstep(-.2,.9,R.y)) + vec3(.9,.6,.3)*pow(max(dot(R,L),0.),12.));
+  c += vec3(1.,.5,.14)*smoothstep(.25,.6,base.r-base.g*1.4)*emit*(.75+.45*flick);
+  c += pow(1.-max(dot(N,V),0.),3.)*vec3(.16,.12,.07)*(.35+.65*lit)*(.4+.6*flick);
+  c *= 1. - smoothstep(2.4, 6., length(p.xz));
+  c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+  c = pow(c, vec3(1./2.2)); float lum = dot(c, vec3(.3,.59,.11)); c = mix(vec3(lum), c, 1.14);
+  c = c*c*(3.-2.*c)*.35 + c*.65;
+  o = vec4(c + vec3(.004,.008,.006), 1.);
+}`);
+const depth = program(`layout(location=0) in vec3 P; uniform mat4 LVP; void main(){ gl_Position = LVP*vec4(P,1.); }`, `void main(){}`);
+const sprite = program(`
+uniform mat4 VP; uniform vec3 at, right, up; uniform vec2 size; out vec2 q;
+void main(){ vec2 c = vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.; q = c;
+  gl_Position = VP*vec4(at + right*c.x*size.x + up*c.y*size.y, 1.); }`, `
+in vec2 q; out vec4 o; uniform float time, kind; uniform vec3 at;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float v = 0., a = .5; for(int i=0;i<5;i++){ v += a*noise(p); p = p*2.03+vec2(1.7,9.2); a *= .5; } return v; }
+void main(){
+  if(kind > 2.5){ float g = exp(-dot(q,q)*3.2)*(.75+.25*sin(q.x*7.+time*2.)*cos(q.y*6.-time*3.)); o = vec4(vec3(.8,.79,.74)*g*kind*.02, 1.); return; }
+  if(kind > .5){ float g = exp(-dot(q,q)*5.)*(kind > 1.5 ? .6 : .28); o = vec4(vec3(1.,.62,.25)*g, 1.); return; }
+  float y = q.y*.5+.5, x = q.x, sd = at.x*9. + at.z*5.;
+  float n = fbm(vec2(x*1.8+sd, y*2.2 - time*2.6)), n2 = fbm(vec2(x*3.5-sd, y*4. - time*4.1));
+  float w = max(pow(max(1.-y,0.),.75)*.8*(1.-.35*y), .001);
+  float shape = 1. - smoothstep(0., w, abs(x + (n-.5)*.9*y));
+  float d = clamp(shape*(1.15 - y*1.05)*(.65+.7*n2) - y*.25*n, 0., 1.), h = smoothstep(.05,.95,d);
+  vec3 col = mix(vec3(.55,.05,.0), vec3(1.,.38,.04), smoothstep(0.,.35,h));
+  col = mix(col, vec3(1.,.8,.28), smoothstep(.3,.7,h));
+  col = mix(col, vec3(1.,.96,.8), smoothstep(.75,1.,h));
+  col = mix(vec3(.12,.2,.6)*.35, col, smoothstep(0.,.12,y));
+  o = vec4(col*smoothstep(.02,.4,d)*smoothstep(0.,.05,y)*1.3, 1.);
+}`);
+
+/* ---------- textures painted on canvases ---------- */
+let seed = 5; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+function texture(w, h, paint){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); paint(g, w, h);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+  if(ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  return t;
+}
+function grain(g, w, h, n, alpha){
+  for(let i = 0; i < n; i++){ g.fillStyle = rnd() > .5 ? `rgba(255,235,200,${alpha})` : `rgba(0,0,0,${alpha*1.6})`; g.fillRect(rnd()*w, rnd()*h, 1+rnd()*2, 1+rnd()*2); }
+}
+const wood = texture(1024, 1024, (g,w,h) => {
+  g.fillStyle = '#48301f'; g.fillRect(0,0,w,h);
+  for(let i = 0; i < 900; i++){
+    const y = rnd()*h, a = 3+rnd()*9, f = .004+rnd()*.008, ph = rnd()*7;
+    g.strokeStyle = rnd() > .45 ? `rgba(30,13,5,${.08+rnd()*.25})` : `rgba(150,110,76,${.04+rnd()*.12})`;
+    g.lineWidth = .5+rnd()*3; g.beginPath();
+    for(let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x*f+ph)*a);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(20,8,3,.7)'; for(let y = 0; y < h; y += 256) g.fillRect(0,y,w,3);
+  grain(g,w,h,9000,.07);
+});
+const edges = texture(256, 256, (g,w,h) => {
+  g.fillStyle = '#e3d3b0'; g.fillRect(0,0,w,h);
+  for(let y = 0; y < h; y += 5){ g.fillStyle = `rgba(110,80,45,${.2+rnd()*.35})`; g.fillRect(0,y,w,1.5); }
+});
+const leather = (colour, title, sub) => texture(512, 384, (g,w,h) => {
+  g.fillStyle = colour; g.fillRect(0,0,w,h); grain(g,w,h,14000,.08);
+  if(!title) return;
+  const gold = g.createLinearGradient(0,0,w,h);
+  gold.addColorStop(0,'#a87a2c'); gold.addColorStop(.45,'#ffe6a3'); gold.addColorStop(1,'#b8873a');
+  g.strokeStyle = gold; g.lineWidth = 6; g.strokeRect(24,24,w-48,h-48); g.lineWidth = 2; g.strokeRect(38,38,w-76,h-76);
+  g.fillStyle = gold; g.textAlign = 'center'; g.font = 'bold 76px Georgia, serif'; g.fillText(title, w/2, h/2);
+  g.font = 'bold 38px sans-serif'; g.fillText(sub, w/2, h/2+74);
+});
+const spine = colour => texture(512, 128, (g,w,h) => {
+  g.fillStyle = colour; g.fillRect(0,0,w,h); grain(g,w,h,5000,.08);
+  g.fillStyle = '#d9ae5c'; for(const x of [40,60,w-64,w-44]) g.fillRect(x,0,6,h);
+});
+const solid = c => texture(8, 8, g => { g.fillStyle = c; g.fillRect(0,0,8,8); });
+const brass = texture(256, 256, (g,w,h) => { g.fillStyle = '#d6a449'; g.fillRect(0,0,w,h);
+  for(let y = 0; y < h; y += 3){ g.fillStyle = `rgba(90,55,10,${rnd()*.16})`; g.fillRect(0,y,w,1); } });
+
+/* ---------- geometry ---------- */
+const parts = [];
+function makePart(tex, rough, metal){
+  const part = {tex, rough, metal, vao: gl.createVertexArray(), buf: gl.createBuffer(), idx: gl.createBuffer(), count: 0};
+  gl.bindVertexArray(part.vao); gl.bindBuffer(gl.ARRAY_BUFFER, part.buf);
+  [[0,3,0],[1,3,12],[2,2,24]].forEach(([i,n,off]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,off); });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.idx); parts.push(part); return part;
+}
+// surface from a function (u,v) -> point; normals come from neighbouring points
+function fill(part, nu, nv, f, uv = (u,v) => [u,v]){
+  const data = [], ids = [], sub = (a,b) => a.map((x,i) => x-b[i]);
+  for(let j = 0; j <= nv; j++) for(let i = 0; i <= nu; i++){
+    const u = i/nu, v = j/nv, e = .002;
+    const a = sub(f(Math.min(1,u+e),v), f(Math.max(0,u-e),v)), b = sub(f(u,Math.min(1,v+e)), f(u,Math.max(0,v-e)));
+    data.push(...f(u,v), ...norm(cross(a,b)), ...uv(u,v));
+  }
+  for(let j = 0; j < nv; j++) for(let i = 0; i < nu; i++){
+    const a = j*(nu+1)+i, b = a+nu+1; ids.push(a,a+1,b+1, a,b+1,b);
+  }
+  gl.bindVertexArray(part.vao); gl.bindBuffer(gl.ARRAY_BUFFER, part.buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ids), gl.STATIC_DRAW);
+  part.count = ids.length;
+}
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x/l); };
+const mover = (x,y,z,turn=0,tilt=0) => ([a,b,c]) => {
+  const b2 = b*Math.cos(tilt) - c*Math.sin(tilt), c2 = b*Math.sin(tilt) + c*Math.cos(tilt);
+  return [x + a*Math.cos(turn) + c2*Math.sin(turn), y + b2, z - a*Math.sin(turn) + c2*Math.cos(turn)];
+};
+// box with rounded edges, so highlights catch the corners like a real object
+function box(size, r, move, texs, rough=.6, metal=0){
+  const h = size.map(s => s/2);
+  const faces = [ // axis, sign, u axis, u sign, v axis, v sign
+    [1,1,0,1,2,-1],[1,-1,0,1,2,1],[2,1,0,1,1,1],[2,-1,0,-1,1,1],[0,1,2,-1,1,1],[0,-1,2,1,1,1]];
+  faces.forEach(([a,s,ua,us,va,vs], n) => {
+    const at = (u,v) => {
+      const q = [0,0,0]; q[a] = s*h[a]; q[ua] = us*(u*2-1)*h[ua]; q[va] = vs*(v*2-1)*h[va];
+      const c = q.map((x,i) => Math.max(-h[i]+r, Math.min(h[i]-r, x)));
+      const d = norm(q.map((x,i) => x-c[i]));
+      return move(c.map((x,i) => x + d[i]*r));
+    };
+    fill(makePart(texs[n] || texs[0], rough, metal), 24, 24, at);
+  });
+}
+function book(x, y, z, w, t, d, turn, colour, title, sub){
+  const m = mover(x,y,z,turn), cover = leather(colour), face = title ? leather(colour,title,sub) : cover;
+  const at = (dx,dy,dz) => p => m([p[0]+dx, p[1]+dy, p[2]+dz]);
+  box([w,.045,d], .018, at(0,t/2-.022,0), [face,cover,cover], .5);
+  box([w,.045,d], .018, at(0,-t/2+.022,0), [cover], .5);
+  box([w-.09,t-.07,d-.08], .01, at(.01,0,0), [edges], .9);
+  box([.07,t,d], .033, at(-w/2+.03,0,0), [spine(colour)], .45);
+}
+function lathe(tex, profile, move, rough, metal){
+  const n = profile.length - 1;
+  fill(makePart(tex, rough, metal), 48, n*4, (u,v) => {
+    const k = Math.min(n - 1, Math.floor(v*n)), f = v*n - k;
+    const r = profile[k][0] + (profile[k+1][0]-profile[k][0])*f, y = profile[k][1] + (profile[k+1][1]-profile[k][1])*f;
+    return move([Math.cos(u*6.2832)*r, y, -Math.sin(u*6.2832)*r]);
+  });
+}
+function tube(tex, points, radius){
+  const n = points.length - 1;
+  const spline = v => { const s = Math.min(n-1, Math.floor(v*n)), f = v*n - s;
+    const [a,b,c,d] = [-1,0,1,2].map(o => points[Math.max(0,Math.min(n,s+o))]);
+    return b.map((_,i) => .5*(2*b[i] + (c[i]-a[i])*f + (2*a[i]-5*b[i]+4*c[i]-d[i])*f*f + (3*b[i]-a[i]-3*c[i]+d[i])*f*f*f)); };
+  fill(makePart(tex, .8, 0), 8, 80, (u,v) => { const p = spline(v), a = u*6.2832;
+    return [p[0] + Math.cos(a)*radius, p[1] + Math.sin(a)*radius, p[2] + Math.sin(a)*radius*.6]; });
+}
+
+fill(makePart(wood, .4, 0), 40, 40, (u,v) => [(u-.5)*14, 0, (.5-v)*9]);
+
+const speckle = (base, dots, n) => texture(512, 512, (g,w,h) => { g.fillStyle = base; g.fillRect(0,0,w,h);
+  for(let i = 0; i < n; i++){ g.fillStyle = dots[i % dots.length]; const s = 1 + rnd()*3; g.fillRect(rnd()*w, rnd()*h, s, s); } });
+const stone = speckle('#6d6a66', ['#3d3a37','#a7a29b','#524e4a','#87827c'], 16000);
+const clay = speckle('#a5532c', ['#8a3f1f','#bf6a3c','#703318'], 7000);
+const curry = speckle('#c9781a', ['#e2a12a','#a3520f','#3f7a22','#c23b1e','#f0c04a'], 2500);
+const paste = speckle('#4d7a24', ['#6e9c33','#315518','#88ad45'], 5000);
+const leafTex = texture(256, 256, (g,w,h) => { g.fillStyle = '#3f8f2f'; g.fillRect(0,0,w,h); grain(g,w,h,3000,.08);
+  g.strokeStyle = '#a8d46a'; g.lineWidth = 6; g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke(); g.lineWidth = 3;
+  for(let y = 40; y < h; y += 40) for(const s of [-1,1]){ g.beginPath(); g.moveTo(w/2,y); g.quadraticCurveTo(w/2+s*50,y+10,w/2+s*110,y+55); g.stroke(); } });
+const banana = texture(512, 512, (g,w,h) => { g.fillStyle = '#2f7a2b'; g.fillRect(0,0,w,h);
+  g.strokeStyle = 'rgba(160,210,100,.35)'; g.lineWidth = 2; for(let x = -100; x < w+100; x += 13){ g.beginPath(); g.moveTo(w/2 + (x-w/2)*.15, h/2); g.lineTo(x, 0); g.moveTo(w/2 + (x-w/2)*.15, h/2); g.lineTo(x, h); g.stroke(); }
+  g.fillStyle = '#a9c95a'; g.fillRect(0,h/2-6,w,12); });
+
+/* ---------- the two books ---------- */
+const coverArt = (colour, l1, l2, art) => texture(512, 480, (g,w,h) => {
+  g.fillStyle = colour; g.fillRect(0,0,w,h); grain(g,w,h,9000,.07);
+  g.strokeStyle = '#eecb78'; g.lineWidth = 7; g.strokeRect(22,22,w-44,h-44);
+  g.textAlign = 'center'; g.fillStyle = '#ffe6a8'; g.font = 'bold 62px Georgia, serif'; g.fillText(l1, w/2, 115, w-70); g.fillText(l2, w/2, 190, w-70);
+  art(g, w);
+});
+const herbArt = (g,w) => { g.strokeStyle = '#d9c27a'; g.lineWidth = 7; g.beginPath(); g.moveTo(w/2,440); g.lineTo(w/2,250); g.stroke(); g.fillStyle = '#7fbf4a';
+  for(let i = 0; i < 4; i++) for(const s of [-1,1]){ g.beginPath(); g.ellipse(w/2+s*42, 400-i*44, 44, 18, -s*.5, 0, 7); g.fill(); } };
+const potArt = (g,w) => { g.fillStyle = '#e9b45a'; g.beginPath(); g.ellipse(w/2,370,105,68,0,0,7); g.fill(); g.fillRect(w/2-120,305,240,22);
+  g.strokeStyle = '#ffe6a8'; g.lineWidth = 8; for(const x of [-50,0,50]){ g.beginPath(); g.moveTo(w/2+x,295); g.bezierCurveTo(w/2+x-25,270,w/2+x+25,250,w/2+x,225); g.stroke(); } };
+function standing(x, z, turn, colour, tex){
+  const m = mover(x, .56, z, turn, 1.3), c = leather(colour), up = dy => p => m([p[0], p[1]+dy, p[2]]);
+  box([1.2,.045,1.12], .018, up(.085), [tex,c,c], .42);
+  box([1.14,.13,1.05], .008, up(0), [edges], .9);
+  box([1.2,.045,1.12], .018, up(-.085), [c], .5);
+}
+standing(-2.3, -.8, .26, '#1d5a34', coverArt('#1d5a34', 'HERBAL', 'MEDICINE', herbArt));
+standing(1.9, -.82, -.26, '#8a2a18', coverArt('#8a2a18', 'FOOD &', 'COOKING', potArt));
+
+/* ---------- shapes ---------- */
+// lumpy natural shape: stones, ginger, turmeric, spice heaps
+function blob(tex, x, y, z, rx, ry, rz, lump, rough=.8){
+  const k = rnd()*9;
+  fill(makePart(tex, rough, 0), 28, 16, (u,v) => { const a = u*6.2832, b = (v-.5)*3.1416, n = 1 + lump*Math.sin(a*3+k)*Math.cos(b*4+k) + lump*.5*Math.sin(a*5+b*3);
+    return [x + Math.cos(a)*Math.cos(b)*rx*n, y + Math.sin(b)*ry*n, z - Math.sin(a)*Math.cos(b)*rz*n]; });
+}
+const leafShape = (part, size) => fill(part, 6, 8, (u,v) => { const w = Math.sin(v*3.1416)*.42*(u-.5);
+  return [w*size, Math.pow(Math.abs(u-.5)*2,2)*size*.12, (v-.5)*size]; }, (u,v) => [u,v]);
+function leafAt(x, y, z, turn, size){
+  const part = makePart(leafTex, .5, 0), m = mover(x,y,z,turn);
+  fill(part, 6, 8, (u,v) => m([Math.sin(v*3.1416)*.42*(u-.5)*size, Math.pow(Math.abs(u-.5)*2,2)*size*.12, (v-.5)*size]));
+}
+
+/* ---------- herbal side: granite mortar, pestle, herbs ---------- */
+const mx0 = -1.2, mz0 = .3;
+lathe(stone, [[0,0],[.42,0],[.44,.06],[.38,.12],[.46,.3],[.55,.46],[.54,.52],[.45,.52],[.36,.33],[.22,.22],[0,.2]], mover(mx0,0,mz0), .55, 0);
+blob(paste, mx0, .25, mz0, .3, .075, .3, .08, .45);
+const pestleStart = parts.length;
+lathe(stone, [[0,0],[.09,.02],[.125,.09],[.1,.2],[.062,.34],[.055,.62],[.08,.72],[.06,.78],[0,.8]], p => p, .35, 0);
+const pestle = parts[pestleStart];
+const pestleData = (t) => { const a = t*3.2; fill(pestle, 32, 36, (u,v) => {
+  const pr = [[0,0],[.09,.02],[.125,.09],[.1,.2],[.062,.34],[.055,.62],[.08,.72],[.06,.78],[0,.8]], k = Math.min(7, Math.floor(v*8)), f = v*8-k;
+  const r = pr[k][0] + (pr[k+1][0]-pr[k][0])*f, y = pr[k][1] + (pr[k+1][1]-pr[k][1])*f;
+  return [mx0 + Math.cos(a)*.13 + Math.cos(a)*y*.42 + Math.cos(u*6.2832)*r, .29 + y*.9, mz0 + Math.sin(a)*.13 + Math.sin(a)*y*.42 - Math.sin(u*6.2832)*r]; }); };
+const fallTex = texture(256, 256, (g,w,h) => { const gr = g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#3d6d26'); gr.addColorStop(.5,'#5b8f36'); gr.addColorStop(1,'#3a6a24');
+  g.fillStyle = gr; g.fillRect(0,0,w,h); grain(g,w,h,5000,.07);
+  g.strokeStyle = 'rgba(190,220,130,.7)'; g.lineWidth = 5; g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke(); g.lineWidth = 2;
+  for(let y = 25; y < h; y += 28) for(const s of [-1,1]){ g.beginPath(); g.moveTo(w/2,y); g.quadraticCurveTo(w/2+s*40,y+8,w/2+s*100,y+50); g.stroke(); } });
+// leaves drifting down into the mortar
+const falling = Array.from({length:14}, (_,i) => ({part: makePart(fallTex, .6, 0), p: i/14, a: rnd()*6.28, r: .3 + rnd()*.5, s: .17 + rnd()*.06}));
+// tulsi sprig and loose leaves
+const stemC = solid('#4d7a2a');
+tube(stemC, [[-2.55,.03,1.1],[-2.25,.06,.95],[-1.95,.05,1.0],[-1.7,.04,.93]], .018);
+[[-2.45,1.02,.6],[-2.35,1.18,2.3],[-2.15,.86,-.5],[-2.05,1.14,2.6],[-1.85,.86,.3],[-1.68,.94,1.5]].forEach(([x,z,a]) => leafAt(x, .07, z, a, .3));
+// ginger and turmeric
+const ginger = speckle('#c8a268', ['#a8844e','#ddbd86','#8d6c3c'], 4000), turmericRoot = speckle('#b4691c', ['#8f4f10','#d88a2a'], 4000);
+blob(ginger, -.55,.09,1.12, .2,.09,.1, .2); blob(ginger, -.4,.09,1.2, .1,.08,.14, .2); blob(ginger, -.68,.08,1.2, .1,.07,.08, .15);
+blob(turmericRoot, -.25,.07,.98, .2,.065,.07, .14); blob(turmericRoot, -.14,.07,1.1, .07,.06,.13, .14);
+
+/* ---------- cooking side: stove stones, clay pot, ladle ---------- */
+const px = 1.2, pz = .12;
+for(const a of [.5, 2.6, 4.71]) blob(stone, px + Math.cos(a)*.48, .11, pz + Math.sin(a)*.42, .2, .15, .18, .12);
+const bark = texture(256, 256, (g,w,h) => { g.fillStyle = '#1b120b'; g.fillRect(0,0,w,h); grain(g,w,h,6000,.1);
+  for(let i = 0; i < 90; i++){ const x = rnd()*w, y0 = rnd()*h; g.strokeStyle = rnd() > .8 ? 'rgba(255,110,30,.9)' : 'rgba(0,0,0,.6)'; g.lineWidth = 1 + rnd()*2.5;
+    g.beginPath(); g.moveTo(x,y0); g.lineTo(x + (rnd()-.5)*6, y0 + 10 + rnd()*50); g.stroke(); }
+  for(let i = 0; i < 4; i++){ const y = rnd()*h, x = rnd()*w; g.strokeStyle = 'rgba(255,120,30,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x,y); g.lineTo(x + 18 + rnd()*30, y + (rnd()-.5)*4); g.stroke(); } });
+function log(x, y, z, turn, len, r){
+  const m = mover(x,y,z,turn), part = makePart(bark, .85, 0); part.emit = 1;
+  fill(part, 20, 24, (u,v) => { const e = Math.min(v,1-v)*len/r, k = e < 1 ? Math.sqrt(Math.max(0, 1-(1-e)*(1-e))) : 1, a = u*6.2832, rr = r*(.93 + .07*Math.sin(v*17 + x*9))*k;
+    return m([(v-.5)*len, Math.cos(a)*rr, Math.sin(a)*rr]); }, (u,v) => [u, v]);
+}
+const emberTex = speckle('#241c16', ['#ff6a1a','#ffb040','#3a3028','#161210','#ff8a28','#161210'], 7000), bed = makePart(emberTex, .9, 0); bed.emit = .8;
+fill(bed, 40, 6, (u,v) => [px + Math.cos(u*6.2832)*.46*(1-v*.98), .012 + v*.015, pz + .03 - Math.sin(u*6.2832)*.4*(1-v*.98)]);
+log(px-.14, .06, pz+.1, -2.356, .5, .058);
+log(px+.14, .06, pz+.11, -.785, .5, .058);
+log(px, .07, pz+.2, .1, .42, .052);
+log(px, .155, pz+.02, 1.45, .46, .05);
+lathe(clay, [[0,.24],[.3,.25],[.52,.36],[.62,.55],[.57,.72],[.43,.82],[.45,.86],[.52,.9],[.5,.93],[.4,.91],[.37,.84],[.36,.8]], mover(px,0,pz), .38, 0);
+fill(makePart(curry, .18, 0), 40, 8, (u,v) => [px + Math.cos(u*6.2832)*.38*(1-v*.99), .815 + v*.012, pz - Math.sin(u*6.2832)*.38*(1-v*.99)]);
+const ladle = makePart(solid('#8a5a2c'), .5, 0), spoon = makePart(solid('#8a5a2c'), .5, 0);
+function stir(t){
+  const a = t*2.2, tip = [px + Math.cos(a)*.17, .83, pz + Math.sin(a)*.17], end = [px + .72 + Math.cos(a)*.07, 1.38, pz + .25 + Math.sin(a)*.07];
+  fill(ladle, 10, 4, (u,v) => { const q = u*6.2832; return [tip[0] + (end[0]-tip[0])*v + Math.cos(q)*.026, tip[1] + (end[1]-tip[1])*v, tip[2] + (end[2]-tip[2])*v + Math.sin(q)*.026]; });
+  fill(spoon, 16, 8, (u,v) => { const q = u*6.2832, b = (v-.5)*3.1416; return [tip[0] + Math.cos(q)*Math.cos(b)*.09, tip[1] + Math.sin(b)*.045, tip[2] - Math.sin(q)*Math.cos(b)*.09]; });
+}
+// spice sprinkles falling into the pot
+const bits = Array.from({length:70}, (_,i) => ({part: makePart(solid('#ead08a'), .7, 0), p: rnd(), dx: (rnd()-.5)*.36, dz: (rnd()-.5)*.36}));
+
+// banana leaf, spice bowls and chillies
+fill(makePart(banana, .35, 0), 30, 12, (u,v) => { const x = (u-.5)*1.9, w = Math.sin(Math.min(.97,Math.max(.03,u))*3.1416)**.45*.46;
+  return mover(1.05,.008,1.18,.04)([x, Math.abs(v-.5)*.05, (v-.5)*2*w]); }, (u,v) => [u,v]);
+[[.45,1.18,'#e9a50f'], [1.02,1.22,'#b8210f'], [1.59,1.18,'#7a5a24']].forEach(([x,z,c]) => {
+  lathe(brass, [[0,.015],[.14,.015],[.2,.06],[.24,.14],[.22,.145],[.18,.08],[0,.06]], mover(x,0,z), .2, 1);
+  blob(speckle(c, ['rgba(0,0,0,.25)','rgba(255,230,180,.25)'], 6000), x, .11, z, .175, .09, .175, .05, .95);
+});
+
+
+const flameAt = [px, .2, pz+.3];
+function animate(t){
+  pestleData(t); stir(t);
+  falling.forEach(f => {
+    const k = (t*.17 + f.p) % 1, y = 1.95 - k*1.7, r = f.r*(1-k), a = f.a + t*.9;
+    const m = mover(mx0 + Math.cos(a)*r, y, mz0 + Math.sin(a)*r, t*2.2 + f.a, Math.sin(t*3 + f.a)*.8), s = f.s*Math.min(1, k*6, (1-k)*6);
+    fill(f.part, 8, 12, (u,v) => m([Math.pow(Math.sin(v*3.1416),.75)*.62*(u-.5)*s, Math.pow(Math.abs(u-.5)*2,2)*s*.1 + Math.sin(v*3.1416)*s*.05, (v-.5)*s*1.15]), (u,v) => [u,v]);
+  });
+  bits.forEach(b => {
+    const k = (t*.55 + b.p) % 1, show = (t % 5) < 2.8, s = show ? .022 : 0, y = show ? 1.75 - k*k*.93 : -3, x = px - .05 + b.dx*(.4+k*.6), z = pz + b.dz*(.4+k*.6);
+    fill(b.part, 1, 1, (u,v) => [x + (u-.5)*s, y + (v-.5)*s*Math.sin(t*9+b.p*9), z + (v-.5)*s*Math.cos(t*9+b.p*9)]);
+  });
+}
+
+/* ---------- matrices ---------- */
+const mul = (a,b) => { const o = new Float32Array(16); for(let c=0;c<4;c++) for(let r=0;r<4;r++) for(let k=0;k<4;k++) o[c*4+r] += a[k*4+r]*b[c*4+k]; return o; };
+function look(eye, to){
+  const z = norm(eye.map((v,i) => v-to[i])), x = norm(cross([0,1,0],z)), y = cross(z,x), d = a => -a.reduce((s,v,i) => s+v*eye[i], 0);
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, d(x),d(y),d(z),1]);
+}
+const persp = (fov,asp,n,f) => { const t = 1/Math.tan(fov/2); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]); };
+const ortho = (s,n,f) => new Float32Array([1/s,0,0,0, 0,1/s,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1]);
+const LVP = mul(ortho(3.8,1,14), look([-3.3,4.5,2.7], [0,0,0]));
+
+/* ---------- shadow map ---------- */
+const smap = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, smap);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 2048, 2048, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, smap, 0);
+gl.activeTexture(gl.TEXTURE0);
+
+/* ---------- drawing ---------- */
+const empty = gl.createVertexArray();
+const draw = part => { gl.bindVertexArray(part.vao); gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, 0); };
+let mx = 0, my = 0, sx = 0, sy = 0;
+function frame(ms){
+  const t = still ? 11 : ms/1000, scene = t % 18;   // the camera tour repeats every 18 seconds
+  const dpr = Math.min(devicePixelRatio, 2), W = Math.round(cv.clientWidth*dpr), H = Math.round(cv.clientHeight*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  animate(t);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0,0,2048,2048); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(depth.p); gl.uniformMatrix4fv(depth.u('LVP'), false, LVP); parts.slice(1).forEach(draw);
+
+  sx += (mx-sx)*.04; sy += (my-sy)*.04;
+  const aspect = W/H;
+  // camera tour: [time, look at x, y, z, distance, height, angle]
+  const keys = [[0,-1.1,.45,.35,3.3,2.2,-.28], [4,-1.0,.45,.35,3.2,2.0,.02], [7,1.1,.7,.15,3.4,2.2,-.05], [9.5,1.15,.7,.15,3.3,2.3,.25],
+                [12,0,.55,0,5.7,3.2,.12], [16,0,.55,0,5.7,3.0,-.14], [18,-1.1,.45,.35,3.3,2.2,-.28]];
+  let n = 0; while(scene > keys[n+1][0]) n++;
+  const A = keys[n], B = keys[n+1], f = (scene - A[0])/(B[0] - A[0]), e = f*f*(3-2*f), mix = i => A[i] + (B[i]-A[i])*e;
+  const to = [mix(1), mix(2), mix(3)], dist = mix(4), a = mix(6) + sx*.3;
+  const sway = still ? 0 : 1, eye = [to[0] + Math.sin(a)*dist + Math.sin(t*.63)*.018*sway, mix(5) - sy*.5 + Math.sin(t*.91)*.014*sway, to[2] + Math.cos(a)*dist + Math.cos(t*.47)*.018*sway];
+  const view = look(eye,to), VP = mul(persp(Math.max(.62, 2*Math.atan(.54/aspect)), aspect, .1, 40), view);
+  const flick = 1 + Math.sin(t*11)*.07 + Math.sin(t*23)*.05 + Math.sin(t*37)*.03 + Math.sin(t*5.3)*.05;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,H);
+  gl.clearColor(.051,.082,.071,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(main.p);
+  gl.uniformMatrix4fv(main.u('VP'), false, VP); gl.uniformMatrix4fv(main.u('LVP'), false, LVP);
+  gl.uniform1i(main.u('map'), 0); gl.uniform1i(main.u('shadow'), 1);
+  gl.uniform3fv(main.u('eye'), eye); gl.uniform3fv(main.u('flame'), flameAt); gl.uniform1f(main.u('flick'), flick);
+  for(const part of parts){
+    gl.bindTexture(gl.TEXTURE_2D, part.tex); gl.uniform1f(main.u('rough'), part.rough); gl.uniform1f(main.u('metal'), part.metal); gl.uniform1f(main.u('emit'), part.emit || 0);
+    draw(part);
+  }
+  // flame, its glow and dust floating in the lamp light
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  gl.useProgram(sprite.p); gl.bindVertexArray(empty);
+  gl.uniformMatrix4fv(sprite.u('VP'), false, VP); gl.uniform1f(sprite.u('time'), t);
+  gl.uniform3f(sprite.u('right'), view[0], view[4], view[8]); gl.uniform3f(sprite.u('up'), view[1], view[5], view[9]);
+  const put = (at, w, h, kind) => { gl.uniform3fv(sprite.u('at'), at); gl.uniform2f(sprite.u('size'), w, h); gl.uniform1f(sprite.u('kind'), kind); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); };
+  for(const [dx, dz, hh, ww, ph] of [[-.17,.14,.2,.15,0],[.02,.17,.25,.2,2],[.19,.15,.19,.14,4],[-.04,.05,.23,.17,6],[.08,.0,.2,.15,8]]){
+    const sc = 1 + Math.sin(t*7 + ph)*.07 + Math.sin(t*13 + ph*2)*.05;
+    put([px + dx, .04 + hh*sc, pz + dz], ww, hh*sc, 0);
+  }
+  for(let i = 0; i < 16; i++){      // sparks lifting off the fire
+    const k = (t*.3 + i*.137) % 1;
+    put([px - .3 + (i*.071)%.6 + Math.sin(t*2 + i*3)*.06*k, .1 + k*1.1, pz + .35 + Math.cos(i*5.1)*.08], .009*(1-k), .009*(1-k), 2);
+  }
+  put([px, .2, pz+.22], .55*flick, .3*flick, 1);
+  for(let i = 0; i < 16; i++){      // steam from the pot
+    const k = (t*.22 + i/16) % 1;
+    put([px + Math.sin(i*2.7 + t + k*4)*.2*(.4+k), .95 + k*1.25, pz + Math.cos(i*4.1)*.15], .12 + k*.3, .15 + k*.3, 3 + 6*Math.sin(k*3.1416));
+  }
+  for(let i = 0; i < 45; i++){
+    const p = (t*.015*(1 + i%3) + i*.137) % 1;
+    put([Math.sin(i*12.9)*2.2 + Math.sin(t*.3+i)*.12, .3 + p*1.7, Math.cos(i*7.3)*1.1], .012, .012, 2);
+  }
+  // signs appear when the whole table is in view
+  for(const [id, x] of [['s1',-2.3], ['s2',1.9]]){
+    const el = document.getElementById(id), c = i => VP[i]*x + VP[4+i]*1.22 - VP[8+i]*.95 + VP[12+i], half = el.offsetWidth/2 + 6;
+    el.style.left = Math.max(half, Math.min(cv.clientWidth - half, (c(0)/c(3)*.5 + .5)*cv.clientWidth)) + 'px';
+    el.style.top = Math.max(el.offsetHeight + 8, (.5 - c(1)/c(3)*.5)*cv.clientHeight) + 'px';
+    el.style.opacity = scene > 11.4 && scene < 16.3 ? 1 : 0;
+  }
+  if(!still) requestAnimationFrame(frame);
+}
+addEventListener('pointermove', e => { mx = e.clientX/innerWidth - .5; my = e.clientY/innerHeight - .5; });
+if(still) addEventListener('resize', () => requestAnimationFrame(frame));
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

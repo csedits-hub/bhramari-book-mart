@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart &amp; Checkout — Bhramari Book Mart</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero"><div class="container">
+    <div class="crumbs"><a href="index.html">Home</a> / Cart &amp; Checkout</div>
+    <h1>Cart &amp; Checkout</h1>
+    <p class="lead">Review your books, enter delivery details, and place your order. The shop owner will receive it in the online Admin dashboard.</p>
+  </div></section>
+
+  <section class="section" style="padding-top:40px">
+    <div class="container">
+
+      <!-- Empty -->
+      <div id="emptyState" class="empty" style="display:none">
+        <h2>Your cart is empty</h2>
+        <p>Add a few books and come back here to check out.</p>
+        <a class="btn btn-primary" href="catalog.html">Browse books</a>
+      </div>
+
+      <!-- Checkout -->
+      <div id="checkout" class="checkout-grid" style="display:none">
+        <div>
+          <div class="card-box">
+            <h3>1. Your cart</h3>
+            <div id="cartLines"></div>
+          </div>
+
+          <form class="card-box" id="deliveryForm" novalidate>
+            <h3>2. Delivery details</h3>
+            <div class="form-grid">
+              <div class="field"><label for="f-name">Full name *</label><input id="f-name" name="name" autocomplete="name" required></div>
+              <div class="field"><label for="f-phone">Mobile number *</label><input id="f-phone" name="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit number" required></div>
+              <div class="field full"><label for="f-email">Email for payment receipt *</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="note">We email your paid receipt after the shop verifies your UPI payment.</small></div>
+              <div class="field full"><label for="f-addr">Address *</label><textarea id="f-addr" name="addr" autocomplete="street-address" required></textarea></div>
+              <div class="field"><label for="f-town">Town / City *</label><input id="f-town" name="town" autocomplete="address-level2" required></div>
+              <div class="field"><label for="f-pin">PIN code *</label><input id="f-pin" name="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required></div>
+              <div class="field full"><label for="f-note">Order note (optional)</label><input id="f-note" name="note" placeholder="e.g. preferred edition, gift wrap"></div>
+              <div class="field full" style="padding:14px;border:1px solid var(--line,rgba(255,255,255,.15));border-radius:12px">
+                <label for="privacyConsent" style="display:flex;align-items:flex-start;gap:10px;line-height:1.65;cursor:pointer">
+                  <input id="privacyConsent" name="privacyConsent" type="checkbox" required style="margin-top:5px;flex:0 0 auto;width:18px;height:18px">
+                  <span>I have read the <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Notice</a> and agree that Bhramari Book Mart may use the details I provide to process this order, contact me about it, arrange delivery, and maintain necessary business records. I understand I can contact the shop to withdraw consent where applicable or request access, correction, or deletion, subject to legal record-keeping requirements. *</span>
+                </label>
+                <small class="note">This is for order-related data only. We do not use this checkbox to sign you up for marketing.</small>
+              </div>
+            </div>
+            <p id="formError" class="note" style="display:none;background:rgba(194,65,12,.12)" role="alert"></p>
+          </form>
+
+          <div class="card-box">
+            <h3>3. Payment</h3>
+            <div class="pay-tabs" role="tablist">
+              <button class="pay-tab on" data-pay="upi" role="tab">UPI / QR</button>
+              <button class="pay-tab" data-pay="card" role="tab">Card</button>
+              <button class="pay-tab" data-pay="netbanking" role="tab">NetBanking</button>
+              <button class="pay-tab" data-pay="cod" role="tab">Cash on Delivery</button>
+            </div>
+
+            <div class="pay-panel on" id="pay-upi">
+              <div class="qr-box">
+                <div id="qrcode" aria-label="UPI QR code"></div>
+                <div>
+                  <p><strong>Scan with any UPI app</strong><br>Pay <strong id="upiAmt">₹0</strong> to <strong>8296352905</strong> (Bhramari Book Mart).</p>
+                  <a class="btn btn-ghost btn-sm" id="upiLink" href="#">Open UPI app (mobile)</a>
+                  <div class="field" style="margin:16px 0 0"><label for="f-utr">UPI reference / transaction ID (optional)</label><input id="f-utr" placeholder="Enter after paying"></div>
+                </div>
+              </div>
+              <p class="note" style="margin-top:14px">We confirm your payment manually on WhatsApp before dispatch. This page does not verify UPI payments automatically.</p>
+            </div>
+
+            <div class="pay-panel" id="pay-card">
+              <p class="note" style="margin-bottom:14px"><strong>Demo only.</strong> No real payment is taken here and card details are never stored or sent. Please do not enter real card details. We will share a secure payment option on WhatsApp.</p>
+              <div class="form-grid">
+                <div class="field full"><label for="c-num">Card number</label><input id="c-num" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000" autocomplete="off"></div>
+                <div class="field"><label for="c-exp">Expiry</label><input id="c-exp" placeholder="MM/YY" maxlength="5" autocomplete="off"></div>
+                <div class="field"><label for="c-cvv">CVV</label><input id="c-cvv" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+              </div>
+            </div>
+
+            <div class="pay-panel" id="pay-netbanking">
+              <p class="note" style="margin-bottom:14px"><strong>Demo only.</strong> NetBanking is simulated. We will confirm the payment method with you on WhatsApp.</p>
+              <div class="field"><label for="nb-bank">Choose your bank</label>
+                <select id="nb-bank"><option>State Bank of India</option><option>Canara Bank</option><option>Karnataka Bank</option><option>Union Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>Other bank</option></select></div>
+            </div>
+
+            <div class="pay-panel" id="pay-cod">
+              <p>Pay in cash when your books are delivered. Cash on Delivery is subject to confirmation by the shop on WhatsApp.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card-box summary">
+          <h3>Order summary</h3>
+          <div id="sumLines" style="font-size:.9rem;margin-bottom:12px"></div>
+          <div class="total-row"><span>Subtotal</span><span id="sumSub">₹0</span></div>
+          <div class="total-row"><span>Delivery</span><span id="sumShip">₹0</span></div>
+          <div class="total-row big"><span>Total</span><span id="sumTotal">₹0</span></div>
+          <p class="note" id="freeNote" style="margin-bottom:16px"></p>
+          <button class="btn btn-primary btn-block" id="placeOrder">Place order</button>
+          <p style="font-size:.78rem;color:var(--muted);margin:12px 0 0">Your order will be saved to the shop’s online order dashboard. You do not need to send it manually on WhatsApp.</p>
+        </aside>
+      </div>
+
+      <!-- Receipt -->
+      <div id="receipt" class="receipt">
+        <div class="card-box" style="max-width:760px;margin-inline:auto">
+          <div class="success-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <h2 style="margin-bottom:4px">Order received</h2>
+          <p class="lead" style="margin-bottom:20px">Order <strong id="rId"></strong> · <span id="rDate"></span><br>Your order details have been submitted to the shop. The owner can review your order in the Admin dashboard and contact you to confirm dispatch.</p>
+          <table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody id="rBody"></tbody></table>
+          <div class="total-row" style="margin-top:14px"><span>Subtotal</span><span id="rSub"></span></div>
+          <div class="total-row"><span>Delivery</span><span id="rShip"></span></div>
+          <div class="total-row big"><span>Total</span><span id="rTotal"></span></div>
+          <p><strong>Payment method:</strong> <span id="rPay"></span></p>
+          <p><strong>Payment status:</strong> <span id="rPayStatus">Awaiting confirmation</span></p>
+          <p class="note" id="receiptNotice" style="margin-top:10px">This receipt is generated immediately for your records. UPI payments are manually verified by the shop; this receipt alone is not proof that payment succeeded.</p>
+          <p><strong>Deliver to:</strong> <span id="rAddr"></span></p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+            <button class="btn btn-ghost" id="downloadReceipt">Download receipt</button>
+            <button class="btn btn-ghost" onclick="window.print()">Print receipt</button>
+            <a class="btn btn-ghost" href="catalog.html">Continue shopping</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  const $ = id => document.getElementById(id);
+  /* ⚠ Replace with the shop's real UPI ID (for example name@bank). The QR code is built from this. */
+  let UPI_ID = String(window.BBM_PUBLIC_UPI_ID || '').trim();
+  if (BBM.cloud && BBM.cloud.loadPaymentSettings) BBM.cloud.loadPaymentSettings().then(v=>{UPI_ID=String((v&&v.upiId)||UPI_ID).trim();render();}).catch(()=>{render();});
+  const ORDER_KEY = 'bbm_last_order_v1';
+  let method = 'upi', qr = null;
+  const PAY_LABEL = { upi: 'UPI / QR', card: 'Card (demo)', netbanking: 'NetBanking (demo)', cod: 'Cash on Delivery' };
+
+  function upiUri(amount) {
+    return 'upi://pay?pa=' + encodeURIComponent(UPI_ID) + '&pn=' + encodeURIComponent('Bhramari Book Mart') + '&am=' + amount + '&cu=INR&tn=' + encodeURIComponent('Book order');
+  }
+  function drawQR(amount) {
+    const box = $('qrcode');
+    box.innerHTML = '';
+    if (!UPI_ID) { box.innerHTML = '<p style="padding:20px;font-size:.85rem">The shop has not configured its UPI ID yet. Please place your order through WhatsApp or contact the shop.</p>'; $('upiLink').removeAttribute('href'); $('upiLink').setAttribute('aria-disabled','true'); return; }
+    if (window.QRCode) { qr = new QRCode(box, { text: upiUri(amount), width: 160, height: 160, colorDark: '#1C1917', colorLight: '#ffffff' }); }
+    else box.innerHTML = '<p style="padding:20px;font-size:.85rem">QR could not load. Please use the UPI link.</p>';
+    $('upiLink').href = upiUri(amount); $('upiLink').removeAttribute('aria-disabled');
+  }
+
+  function render() {
+    const items = BBM.cart.items();
+    const hasOrder = !!sessionStorage.getItem(ORDER_KEY) && $('receipt').classList.contains('show');
+    if (hasOrder) return;
+    $('emptyState').style.display = items.length ? 'none' : 'block';
+    $('checkout').style.display = items.length ? 'grid' : 'none';
+    if (!items.length) return;
+    $('cartLines').innerHTML = items.map(BBM.lineHTML).join('');
+    $('sumLines').innerHTML = items.map(i => { const b = BBM.byId(i.id); return '<div class="total-row"><span>' + BBM.esc(b.title) + ' × ' + i.qty + '</span><span>' + BBM.inr(b.price * i.qty) + '</span></div>'; }).join('');
+    const sub = BBM.cart.subtotal(), ship = BBM.cart.shipping(), total = BBM.cart.total();
+    $('sumSub').textContent = BBM.inr(sub); $('sumShip').textContent = ship ? BBM.inr(ship) : 'Free'; $('sumTotal').textContent = BBM.inr(total);
+    $('upiAmt').textContent = BBM.inr(total);
+    $('freeNote').textContent = ship ? 'Add ' + BBM.inr(BBM.SHIP.freeAbove - sub) + ' more for free delivery.' : 'You get free delivery on this order.';
+    drawQR(total);
+  }
+
+  document.querySelectorAll('.pay-tab').forEach(t => t.addEventListener('click', () => {
+    method = t.dataset.pay;
+    document.querySelectorAll('.pay-tab').forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.pay-panel').forEach(p => p.classList.toggle('on', p.id === 'pay-' + method));
+  }));
+
+  /* light input formatting */
+  $('c-num').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim(); });
+  $('c-exp').addEventListener('input', e => { let v = e.target.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); e.target.value = v; });
+  $('f-phone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+  $('f-pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+
+  function fail(msg, el) { const n = $('formError'); n.textContent = msg; n.style.display = 'block'; if (el) el.focus(); n.scrollIntoView({ block: 'center', behavior: BBM.REDUCED ? 'auto' : 'smooth' }); }
+
+  $('placeOrder').addEventListener('click', async () => {
+    const items = BBM.cart.items(); if (!items.length) return;
+    $('formError').style.display = 'none';
+    if (method === 'card' || method === 'netbanking') return fail('This payment option is a demo and cannot take real payments. Please choose UPI / QR or Cash on Delivery.', $('placeOrder'));
+    if (method === 'upi' && !UPI_ID) return fail('The shop has not set its real UPI ID yet. Please contact the shop on WhatsApp.', $('placeOrder'));
+    const v = id => $(id).value.trim();
+    if (!$('privacyConsent').checked) return fail('Please read the Privacy Notice and agree to the use of your details to process this order.', $('privacyConsent'));
+    if (!v('f-name')) return fail('Please enter your name.', $('f-name'));
+    if (!/^[6-9]\d{9}$/.test(v('f-phone'))) return fail('Please enter a valid 10-digit mobile number.', $('f-phone'));
+    if (!v('f-email')) return fail('Please enter your email so we can send the paid receipt.', $('f-email'));
+    if (!/^\S+@\S+\.\S+$/.test(v('f-email'))) return fail('That email address does not look right.', $('f-email'));
+    if (!v('f-addr')) return fail('Please enter your delivery address.', $('f-addr'));
+    if (!v('f-town')) return fail('Please enter your town or city.', $('f-town'));
+    if (!/^\d{6}$/.test(v('f-pin'))) return fail('Please enter a valid 6-digit PIN code.', $('f-pin'));
+    if (method === 'card') {
+      const digits = v('c-num').replace(/\s/g, '');
+      if (digits.length < 13 || !/^\d{2}\/\d{2}$/.test(v('c-exp')) || v('c-cvv').length < 3) return fail('Please complete the demo card fields, or choose another payment method.', $('c-num'));
+    }
+    const now = new Date();
+    const id = 'BBM-' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
+    const order = {
+      id, date: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+      items: items.map(i => { const b = BBM.byId(i.id); return { title: b.title, qty: i.qty, price: b.price }; }),
+      sub: BBM.cart.subtotal(), ship: BBM.cart.shipping(), total: BBM.cart.total(),
+      method: PAY_LABEL[method] + (method === 'netbanking' ? ' – ' + $('nb-bank').value : '') + (method === 'upi' && v('f-utr') ? ' (ref: ' + v('f-utr') + ')' : ''),
+      paymentStatus: method === 'cod' ? 'Pay on delivery — not yet paid' : 'Awaiting shop verification — not automatically verified',
+      name: v('f-name'), phone: v('f-phone'), email: v('f-email'), utr: v('f-utr'),
+      addr: v('f-addr') + ', ' + v('f-town') + ' - ' + v('f-pin'), note: v('f-note'),
+      privacyConsent: true, privacyNoticeVersion: '2026-12-13', privacyConsentAt: now.toISOString()
+    };
+    const submitBtn=$('placeOrder');submitBtn.disabled=true;submitBtn.textContent='Saving order…';
+    try {
+      if (!BBM.cloud || !BBM.cloud.configured) {
+        throw new Error('Online order receiving is not configured. Please contact the shop owner; the order has not been submitted.');
+      }
+      await BBM.cloud.createOrder(order);
+      order.onlineSaved=true;
+      try { sessionStorage.setItem(ORDER_KEY, JSON.stringify(order)); } catch (e) {}
+      showReceipt(order);
+    } catch(err) { fail('Order was not submitted to the shop. '+(err.message||'Please try again.'),submitBtn); }
+    finally { submitBtn.disabled=false;submitBtn.textContent='Place order'; }
+    BBM.cart.clear();
+  });
+
+  function waText(o) {
+    let t = '*New order – Bhramari Book Mart*\nOrder ID: ' + o.id + '\n\n*Books*\n';
+    o.items.forEach((i, n) => { t += (n + 1) + '. ' + i.title + ' × ' + i.qty + ' = ' + BBM.inr(i.price * i.qty) + '\n'; });
+    t += '\nSubtotal: ' + BBM.inr(o.sub) + '\nDelivery: ' + (o.ship ? BBM.inr(o.ship) : 'Free') + '\n*Total: ' + BBM.inr(o.total) + '*\n\nPayment: ' + o.method +
+      '\n\n*Customer*\n' + o.name + '\nMobile: ' + o.phone + (o.email ? '\nEmail: ' + o.email : '') + '\nAddress: ' + o.addr + (o.note ? '\nNote: ' + o.note : '');
+    return t;
+  }
+  function showReceipt(o) {
+    $('rId').textContent = o.id; $('rDate').textContent = o.date;
+    $('rBody').innerHTML = o.items.map(i => '<tr><td>' + BBM.esc(i.title) + '</td><td>' + i.qty + '</td><td>' + BBM.inr(i.price * i.qty) + '</td></tr>').join('');
+    $('rSub').textContent = BBM.inr(o.sub); $('rShip').textContent = o.ship ? BBM.inr(o.ship) : 'Free'; $('rTotal').textContent = BBM.inr(o.total);
+    $('rPay').textContent = o.method; $('rPayStatus').textContent = o.paymentStatus || 'Awaiting shop verification'; $('rAddr').textContent = o.name + ', ' + o.addr + ' · ' + o.phone;
+    $('receiptNotice').textContent = o.paymentStatus && o.paymentStatus.startsWith('Pay on delivery') ? 'Order receipt generated. Payment is due when the books are delivered.' : (o.onlineSaved ? 'Order successfully saved to the shop’s online order dashboard. The owner can view your books, contact details, delivery address, and payment method there. UPI payments must still be verified by the shop.' : 'This order has not been submitted online.');
+    $('emptyState').style.display = 'none'; $('checkout').style.display = 'none';
+    $('receipt').classList.add('show');
+    window.scrollTo({ top: 0, behavior: BBM.REDUCED ? 'auto' : 'smooth' });
+  }
+
+  $('downloadReceipt').addEventListener('click', () => {
+    let o=null;try{o=JSON.parse(sessionStorage.getItem(ORDER_KEY)||'null');}catch(_){}if(!o){return;}
+    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const rows=o.items.map(i=>'<tr><td>'+esc(i.title)+'</td><td>'+i.qty+'</td><td>'+BBM.inr(i.price*i.qty)+'</td></tr>').join('');
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop; card and netbanking options are demo only.')+'</p></body></html>';
+    const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Bhramari-Receipt-'+o.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  window.addEventListener('bbm:cart', render);
+  /* Reload after ordering: show the last receipt while the cart is empty */
+  let last = null; try { last = JSON.parse(sessionStorage.getItem(ORDER_KEY)); } catch (e) {}
+  if (last && !BBM.cart.count()) showReceipt(last); else render();
+});
+</script>
+</body>
+</html>

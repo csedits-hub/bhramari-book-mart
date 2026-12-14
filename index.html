@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Runs before first paint so the curtain covers the page from the very first frame.
+   Skipped entirely for visitors who prefer reduced motion. A 12 s failsafe always releases the page. */
+(function () {
+  var h = document.documentElement;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  h.classList.add('js-anim', 'has-curtain', 'curtain-lock');
+  setTimeout(function () { h.classList.remove('has-curtain', 'curtain-lock'); var c = document.getElementById('curtain'); if (c) c.style.display = 'none'; }, 12000);
+})();
+</script>
+<title>Bhramari Book Mart — Books from Belthangadi, Karnataka</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<meta name="description" content="Bhramari Book Mart, Illantila, Belthangadi: Kannada and English novels, bhajana books, dictionaries, exam guides, kids books, herbal and food books.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Cinematic opening curtain (animated by BBM.intro in app.js) -->
+<div class="curtain" id="curtain" role="presentation">
+  <div class="curtain-inner">
+    <svg class="emblem" viewBox="0 0 160 110" aria-hidden="true">
+      <path class="draw" d="M8 30V96C34 88 62 88 80 99C98 88 126 88 152 96V30"/>
+      <path class="draw" d="M80 24V92"/>
+      <g class="pg">
+        <path class="draw" d="M80 24C62 14 38 14 16 22V88C38 80 62 80 80 90"/>
+        <path class="draw" d="M28 38C42 34 56 35 68 39M28 50C42 46 56 47 68 51M28 62C42 58 56 59 68 63"/>
+      </g>
+      <g class="pg">
+        <path class="draw" d="M80 24C98 14 122 14 144 22V88C122 80 98 80 80 90"/>
+        <path class="draw" d="M92 39C104 35 118 34 132 38M92 51C104 47 118 46 132 50M92 63C104 59 118 58 132 62"/>
+      </g>
+      <path class="gem" d="M80 3L86 10L80 17L74 10Z"/>
+    </svg>
+    <div class="curtain-title">Bhramari Book Mart</div>
+    <div class="curtain-sub">— Belthangadi</div>
+  </div>
+  <button class="curtain-skip" type="button">Skip</button>
+  <div class="curtain-edge"></div>
+</div>
+
+<div id="site-nav"></div>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow" data-hero>Independent bookstore · Belthangadi</span>
+        <h1>Books you will <em>keep</em>, from a shop you can trust.</h1>
+        <p class="lead" data-hero>A thoughtfully curated shelf of Kannada and English novels, bhajana, dictionaries, exam guides, children’s craft, herbal knowledge and regional food books — selected in Belthangadi and delivered with care. Explore 12 categories, from biographies and history to epics and scriptures.</p>
+        <div class="hero-cta" data-hero>
+          <a class="btn btn-primary" href="catalog.html">Browse all books</a>
+          <a class="btn btn-ghost" href="https://wa.me/918296352905?text=Hello%20Bhramari%20Book%20Mart%2C%20I%20would%20like%20to%20order%20books." target="_blank" rel="noopener">Order on WhatsApp ↗</a>
+        </div>
+        <div class="hero-stats" data-hero>
+          <div><strong>30+</strong><span>curated titles</span></div>
+          <div><strong>12</strong><span>thoughtful categories</span></div>
+          <div><strong>Belthangadi</strong><span>local care · easy ordering</span></div>
+        </div>
+      </div>
+      <div class="book-stage galaxy-stage" data-hero aria-label="Interactive 3D galaxy of floating Bhramari Book Mart category books. Drag to rotate the galaxy.">
+        
+        <iframe class="book-galaxy-frame" src="book-galaxy.html" title="Interactive 3D book galaxy" loading="eager" allow="autoplay"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="section alt">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div><span class="eyebrow">Shop by category</span><h2>Twelve shelves, one bookshop</h2><p class="lead" style="margin:8px 0 0">Explore novels, devotional favourites, dictionaries, exam guides, children’s books and more across all 12 categories.</p></div>
+        <a class="btn btn-ghost btn-sm" href="catalog.html">View full catalog</a>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+  </section>
+
+  <!-- BESTSELLERS -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <div><span class="eyebrow">Reader favourites</span><h2>Bestselling books</h2><p class="lead" style="margin:8px 0 0">Discover popular titles selected by readers and highlighted by the shop owner.</p></div>
+        <a class="btn btn-ghost btn-sm" href="catalog.html">See all</a>
+      </div>
+      <div class="grid" id="bestGrid"></div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHTS -->
+  <section class="section alt">
+    <div class="container">
+      <div class="section-head" data-reveal><div><span class="eyebrow">Why Bhramari</span><h2>A bookshop that knows its readers</h2><p class="lead" style="margin:8px 0 0">Thoughtful books, local care and friendly help for readers of every age.</p></div></div>
+      <div class="feature-grid">
+        <div class="feature" data-reveal><div class="ico" id="i1"></div><h3>Kannada &amp; English</h3><p>A real Kannada shelf alongside English titles, for students, families and devotees.</p></div>
+        <div class="feature" data-reveal><div class="ico" id="i2"></div><h3>Home delivery</h3><p>Order online or on WhatsApp. Free delivery on orders above ₹499.</p></div>
+        <div class="feature" data-reveal><div class="ico" id="i3"></div><h3>Easy payment</h3><p>UPI, card / net banking, or cash on delivery — whatever suits you.</p></div>
+        <div class="feature" data-reveal><div class="ico" id="i4"></div><h3>Bulk &amp; school orders</h3><p>Special help for schools, libraries and exam batches. Just ask.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDITORIAL STORE STORY -->
+  <section class="section editorial-story">
+    <div class="container story-layout" data-reveal>
+      <div class="story-art story-animation-art"><iframe src="thoughtful-home.html" title="Animated 3D bookshop — books building a glowing home" loading="lazy"></iframe></div>
+      <div class="story-copy"><span class="eyebrow">A little shop with a long shelf of stories</span><h2>Good books deserve<br><em>a thoughtful home.</em></h2><p class="lead">From Kannada literature and devotional favourites to exam preparation, children’s creativity and everyday knowledge, Bhramari brings useful and meaningful books closer to local readers.</p><div class="story-note"><span class="story-note-mark">✦</span><div><strong>Curated in Illantila, Belthangadi</strong><p>Need a title for a school, library or family? Tell us what you’re looking for and we’ll help you find it.</p></div></div><a class="text-link" href="about-contact.html">Meet the bookstore <span>↗</span></a></div>
+    </div>
+  </section>
+
+</main>
+
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+
+<script>
+window.addEventListener('bbm:ready', function () {
+  const cats = Object.entries(BBM.CATEGORIES);
+  document.getElementById('catGrid').innerHTML = cats.map(([k, c]) =>
+    '<a class="cat-tile" data-reveal="scale" href="' + c.page + '" style="background:linear-gradient(140deg,' + c.c1 + ',' + c.c2 + ')">' +
+    '<span class="glyph" aria-hidden="true">' + c.glyph + '</span><h3>' + c.label + '</h3><p>' + c.blurb + '</p></a>').join('');
+  BBM.renderGrid(document.getElementById('bestGrid'), BBM.BOOKS.filter(b => b.best));
+  ['lang', 'truck', 'shield', 'book'].forEach((n, i) => document.getElementById('i' + (i + 1)).innerHTML = BBM.ICON[n]);
+  BBM.reveal(document);
+});
+</script>
+</body>
+</html>

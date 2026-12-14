@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog — Bhramari Book Mart</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero"><div class="container">
+    <div class="crumbs"><a href="index.html">Home</a> / Catalog</div>
+    <h1>All Books</h1>
+    <p class="lead">Search across all 12 categories. Filter by category, language, age group, book type, subject, exam type, availability and price.</p>
+  </div></section>
+
+  <section class="section" style="padding-top:36px">
+    <div class="container">
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Search title, author or topic…" aria-label="Search books">
+        <select id="lang" aria-label="Language"><option value="">All languages</option></select>
+        <select id="ageFilter" aria-label="Age group"><option value="">All age groups</option></select>
+        <select id="activityFilter" aria-label="Activity or book type"><option value="">All book types</option></select>
+        <select id="subjectFilter" aria-label="Subject" hidden><option value="">All subjects</option></select>
+        <select id="examFilter" aria-label="Exam type" hidden><option value="">All exam types</option></select>
+        <select id="stockFilter" aria-label="Stock availability"><option value="">All availability</option><option value="in">In stock</option><option value="out">Out of stock</option></select>
+        <select id="sort" aria-label="Sort"><option value="feat">Featured</option><option value="pl">Price: low to high</option><option value="ph">Price: high to low</option><option value="az">Title: A–Z</option></select>
+        <label class="range">Up to <strong id="maxLabel">₹1000</strong><input type="range" id="maxPrice" min="100" max="1000" step="50" value="1000" aria-label="Maximum price"></label>
+      </div>
+      <section id="categories" class="category-picker" aria-labelledby="category-picker-title"><div class="category-picker-head"><h2 id="category-picker-title">Shop by category</h2><p>Choose a section to find the books you need.</p></div><div class="category-card-grid" id="catChips" role="group" aria-label="Filter books by category"></div></section>
+      <div class="result-count" id="count" aria-live="polite"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  const $ = id => document.getElementById(id);
+  let cat = 'all';
+  const params = new URLSearchParams(location.search);
+  if (params.get('cat') && BBM.CATEGORIES[params.get('cat')]) cat = params.get('cat');
+  if (params.get('q')) $('q').value = params.get('q');
+
+  function bookValue(b, key) {
+    if (key === 'activity') return String(b.activity || b.kind || b.type || '').trim();
+    if (key === 'age') return String(b.age || b.ageGroup || '').trim();
+    if (key === 'lang') return String(b.lang || b.language || '').trim();
+    if (key === 'subject') return String(b.subject || '').trim();
+    if (key === 'exam') return String(b.exam || b.examType || '').trim();
+    return String(b[key] || '').trim();
+  }
+  function fillSelect(id, key, allLabel, hideWhenEmpty = false) {
+    const select = $(id), previous = select.value;
+    const source = BBM.BOOKS.filter(b => cat === 'all' || b.cat === cat);
+    const vals = [...new Set(source.map(b => bookValue(b, key)).filter(v => v && !(key === 'lang' && String(v).trim().toLowerCase() === 'bilingual')))].sort((a,b) => a.localeCompare(b));
+    select.innerHTML = '<option value="">'+ allLabel +'</option>' + vals.map(v => '<option value="' + BBM.esc(v) + '">' + BBM.esc(v) + '</option>').join('');
+    select.hidden = hideWhenEmpty && vals.length === 0;
+    select.value = vals.includes(previous) ? previous : '';
+  }
+  function refreshDynamicFilters() {
+    fillSelect('lang', 'lang', 'All languages');
+    fillSelect('ageFilter', 'age', 'All age groups', true);
+    fillSelect('activityFilter', 'activity', 'All book types', true);
+    fillSelect('subjectFilter', 'subject', 'All subjects', true);
+    fillSelect('examFilter', 'exam', 'All exam types', true);
+  }
+  $('catChips').innerHTML = '<button class="category-card all-category" data-c="all" aria-pressed="true"><span class="category-card-glyph">▤</span><span class="category-card-copy"><strong>All Books</strong><small>Browse the complete collection</small></span><span class="category-card-arrow">↗</span></button>' +
+    Object.entries(BBM.CATEGORIES).map(([k, c]) => '<button class="category-card" data-c="' + k + '" aria-pressed="false" style="--cat-a:' + c.c1 + ';--cat-b:' + c.c2 + '"><span class="category-card-glyph">' + c.glyph + '</span><span class="category-card-copy"><strong>' + c.label + '</strong><small>' + c.blurb + '</small></span><span class="category-card-arrow">↗</span></button>').join('');
+
+  function draw() {
+    const q = $('q').value.trim().toLowerCase(), lang = $('lang').value, age = $('ageFilter').value,
+      activity = $('activityFilter').value, subject = $('subjectFilter').value, exam = $('examFilter').value,
+      stock = $('stockFilter').value, max = +$('maxPrice').value;
+    $('maxLabel').textContent = max >= 1000 ? '₹1000+' : BBM.inr(max);
+    let list = BBM.BOOKS.filter(b =>
+      (cat === 'all' || b.cat === cat) &&
+      (!lang || bookValue(b, 'lang') === lang) &&
+      (!age || bookValue(b, 'age') === age) &&
+      (!activity || bookValue(b, 'activity') === activity) &&
+      (!subject || bookValue(b, 'subject') === subject) &&
+      (!exam || bookValue(b, 'exam') === exam) &&
+      (!stock || (stock === 'in' ? !!b.stock : !b.stock)) &&
+      (max >= 1000 || b.price <= max) &&
+      (!q || (b.title + ' ' + b.author + ' ' + b.desc + ' ' + BBM.CATEGORIES[b.cat].label + ' ' + (b.subject || '') + ' ' + (b.exam || '')).toLowerCase().includes(q)));
+    const s = $('sort').value;
+    if (s === 'pl') list.sort((a, b) => a.price - b.price);
+    else if (s === 'ph') list.sort((a, b) => b.price - a.price);
+    else if (s === 'az') list.sort((a, b) => a.title.localeCompare(b.title));
+    else list.sort((a, b) => (b.best ? 1 : 0) - (a.best ? 1 : 0));
+    document.querySelectorAll('#catChips .category-card').forEach(c => { const active = c.dataset.c === cat; c.classList.toggle('on', active); c.setAttribute('aria-pressed', String(active)); });
+    $('count').textContent = list.length + (list.length === 1 ? ' book found' : ' books found');
+    BBM.renderGrid($('grid'), list);
+  }
+  $('catChips').addEventListener('click', e => { const c = e.target.closest('.category-card'); if (c) { cat = c.dataset.c; refreshDynamicFilters(); draw(); $('grid').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } });
+  ['q', 'lang', 'ageFilter', 'activityFilter', 'subjectFilter', 'examFilter', 'stockFilter', 'sort', 'maxPrice'].forEach(id => $(id).addEventListener('input', draw));
+  refreshDynamicFilters();
+  draw();
+});
+</script>
+</body>
+</html>

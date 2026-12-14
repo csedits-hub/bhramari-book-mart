@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herbal Medicine &amp; Food Preparation Books — Bhramari Book Mart</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/bhramari-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site-nav"></div>
+<main id="main">
+  <section class="page-hero category-page-hero wellness-culinary-animation">
+    <div class="container category-hero-grid">
+      <div class="category-hero-copy"><div class="crumbs"><a href="index.html">Home</a> / Wellness &amp; Food</div>
+    <h1>Herbal Medicine &amp; Food Preparation Books</h1>
+    <p class="lead">Traditional plant knowledge and the recipes of South India and Karnataka — written down so they last.</p></div>
+      <div class="category-animation-stage" aria-label="Interactive 3D herbal medicine and cooking books animation">
+        <iframe src="herbal-books-3d-pro.html" title="Interactive 3D herbal medicine and cooking books animation" loading="eager" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="herbal">
+    <div class="container">
+      <div class="split" data-reveal style="margin-bottom:48px">
+        <div><span class="eyebrow">Traditional knowledge</span><h2>Herbal medicine books</h2><p class="lead">Guides to medicinal plants and home remedies from the Western Ghats and Ayurvedic tradition.</p>
+          <p class="note">These books are for general reading and traditional knowledge. They are not a substitute for advice from a qualified doctor.</p></div>
+        <div><p class="result-count" style="margin-bottom:8px"><strong>Language</strong></p><div class="chips" id="herbLang" style="margin-bottom:12px"></div><p class="result-count" style="margin-bottom:8px"><strong>Book type</strong></p><div class="chips" id="herbKind" aria-label="Filter herbal books"></div></div>
+      </div>
+      <div class="result-count" id="herbCount"></div>
+      <div class="grid" id="herbGrid"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="food">
+    <div class="container">
+      <div class="split rev" data-reveal style="margin-bottom:48px">
+        <div><p class="result-count" style="margin-bottom:8px"><strong>Language</strong></p><div class="chips" id="foodLang" style="margin-bottom:12px"></div><p class="result-count" style="margin-bottom:8px"><strong>Book type</strong></p><div class="chips" id="foodKind" aria-label="Filter food books"></div></div>
+        <div><span class="eyebrow">From the kitchen</span><h2>Food preparation books</h2><p class="lead">South Indian staples, Udupi and coastal specialities, and festival sweets — in Kannada and English.</p></div>
+      </div>
+      <div class="result-count" id="foodCount"></div>
+      <div class="grid" id="foodGrid"></div>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="cloud-config.js"></script><script src="cloud-store.js"></script>
+<script src="app.js"></script>
+<script>
+window.addEventListener('bbm:ready', function () {
+  BBM.mountFilterable({ grid: '#herbGrid', count: '#herbCount', books: BBM.cats('herbal'), bars: [{ el: '#herbLang', key: 'lang' }, { el: '#herbKind', key: 'kind' }] });
+  BBM.mountFilterable({ grid: '#foodGrid', count: '#foodCount', books: BBM.cats('food'), bars: [{ el: '#foodLang', key: 'lang' }, { el: '#foodKind', key: 'kind' }] });
+  BBM.reveal(document);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stories and songs - Bhramari Book Mart</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d1512}
+  canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A lamp-lit wooden table with an open story book, novels, a bhajana book and hand cymbals"></canvas>
+<script>
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {antialias: true});
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!gl) document.body.innerHTML = '<p style="color:#F4EFE6;font:18px sans-serif;text-align:center;padding:40px">Stories and songs, in Kannada and English.</p>';
+else {
+
+/* ---------- shaders ---------- */
+function program(vs, fs){
+  const p = gl.createProgram();
+  for(const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]){
+    const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  const u = {}; 
+  return {p, u: n => u[n] || (u[n] = gl.getUniformLocation(p, n))};
+}
+const main = program(`
+layout(location=0) in vec3 P; layout(location=1) in vec3 N; layout(location=2) in vec2 T;
+uniform mat4 VP, LVP; out vec3 p, n; out vec2 t; out vec4 lp;
+void main(){ p = P; n = N; t = T; lp = LVP*vec4(P,1.); gl_Position = VP*vec4(P,1.); }`, `
+in vec3 p, n; in vec2 t; in vec4 lp; out vec4 o;
+uniform sampler2D map; uniform highp sampler2DShadow shadow;
+uniform vec3 eye, flame; uniform float rough, metal, flick;
+float ggx(vec3 N, vec3 V, vec3 L, float r){
+  vec3 H = normalize(V+L); float a = r*r, d = max(dot(N,H),0.), k = d*d*(a*a-1.)+1.;
+  return a*a/(3.1416*k*k) / (4.*max(dot(N,V),.25));
+}
+void main(){
+  vec3 base = pow(texture(map,t).rgb, vec3(2.2));
+  vec3 N = normalize(n), V = normalize(eye-p); if(dot(N,V) < 0.) N = -N;
+  vec3 F0 = mix(vec3(.04), base, metal), diff = base*(1.-metal);
+  // soft shadows from the evening window light
+  vec3 s = lp.xyz/lp.w*.5+.5; float lit = 0.;
+  for(int x=-2;x<=2;x++) for(int y=-2;y<=2;y++) lit += texture(shadow, vec3(s.xy+vec2(x,y)/900., s.z-.0025));
+  lit /= 25.;
+  vec3 K = normalize(vec3(-.55,.75,.45));
+  vec3 c = (diff + F0*ggx(N,V,K,rough)) * max(dot(N,K),0.) * vec3(1.25,1.02,.82) * lit;
+  // warm light from the oil lamp
+  vec3 d = flame-p; float dist = length(d); vec3 L = d/dist;
+  c += (diff + F0*ggx(N,V,L,rough)) * max(dot(N,L),0.) * vec3(1.,.52,.18) * 3.2*flick/(1.+dist*dist*.8);
+  // room light and reflections
+  float up = N.y*.5+.5; c += diff*mix(vec3(.035,.025,.02), vec3(.13,.14,.15), up);
+  vec3 R = reflect(-V,N);
+  c += F0*metal*(mix(vec3(.08,.05,.03), vec3(.5,.42,.34), smoothstep(-.2,.9,R.y)) + vec3(.9,.6,.3)*pow(max(dot(R,L),0.),12.));
+  c *= 1. - smoothstep(2.4, 6., length(p.xz));
+  c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+  o = vec4(pow(c, vec3(1./2.2)) + vec3(.004,.008,.006), 1.);
+}`);
+const depth = program(`layout(location=0) in vec3 P; uniform mat4 LVP; void main(){ gl_Position = LVP*vec4(P,1.); }`, `void main(){}`);
+const sprite = program(`
+uniform mat4 VP; uniform vec3 at, right, up; uniform vec2 size; out vec2 q;
+void main(){ vec2 c = vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.; q = c;
+  gl_Position = VP*vec4(at + right*c.x*size.x + up*c.y*size.y, 1.); }`, `
+in vec2 q; out vec4 o; uniform float time, kind;
+void main(){
+  if(kind > .5){ float g = exp(-dot(q,q)*5.)*(kind > 1.5 ? .6 : .28); o = vec4(vec3(1.,.62,.25)*g, 1.); return; }
+  float y = q.y*.5+.5, sway = sin(time*7.+y*4.)*.12*y*y;
+  float w = .9*sqrt(max(y,0.))*(1.-y)*1.9, d = abs(q.x-sway)/max(w,.001);
+  float a = smoothstep(1.,.35,d)*smoothstep(0.,.08,y);
+  vec3 col = mix(vec3(1.,.36,.04), vec3(1.,.95,.72), smoothstep(.9,.1,d)*(1.-y*.8));
+  col = mix(vec3(.12,.2,.8), col, smoothstep(.02,.26,y));
+  o = vec4(col*a*1.25, 1.);
+}`);
+
+/* ---------- textures painted on canvases ---------- */
+let seed = 5; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+function texture(w, h, paint){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); paint(g, w, h);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+  if(ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  return t;
+}
+function grain(g, w, h, n, alpha){
+  for(let i = 0; i < n; i++){ g.fillStyle = rnd() > .5 ? `rgba(255,235,200,${alpha})` : `rgba(0,0,0,${alpha*1.6})`; g.fillRect(rnd()*w, rnd()*h, 1+rnd()*2, 1+rnd()*2); }
+}
+const wood = texture(1024, 1024, (g,w,h) => {
+  g.fillStyle = '#48301f'; g.fillRect(0,0,w,h);
+  for(let i = 0; i < 900; i++){
+    const y = rnd()*h, a = 3+rnd()*9, f = .004+rnd()*.008, ph = rnd()*7;
+    g.strokeStyle = rnd() > .45 ? `rgba(30,13,5,${.08+rnd()*.25})` : `rgba(150,110,76,${.04+rnd()*.12})`;
+    g.lineWidth = .5+rnd()*3; g.beginPath();
+    for(let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x*f+ph)*a);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(20,8,3,.7)'; for(let y = 0; y < h; y += 256) g.fillRect(0,y,w,3);
+  grain(g,w,h,9000,.07);
+});
+const edges = texture(256, 256, (g,w,h) => {
+  g.fillStyle = '#e3d3b0'; g.fillRect(0,0,w,h);
+  for(let y = 0; y < h; y += 5){ g.fillStyle = `rgba(110,80,45,${.2+rnd()*.35})`; g.fillRect(0,y,w,1.5); }
+});
+const leather = (colour, title, sub) => texture(512, 384, (g,w,h) => {
+  g.fillStyle = colour; g.fillRect(0,0,w,h); grain(g,w,h,14000,.08);
+  if(!title) return;
+  const gold = g.createLinearGradient(0,0,w,h);
+  gold.addColorStop(0,'#a87a2c'); gold.addColorStop(.45,'#ffe6a3'); gold.addColorStop(1,'#b8873a');
+  g.strokeStyle = gold; g.lineWidth = 6; g.strokeRect(24,24,w-48,h-48); g.lineWidth = 2; g.strokeRect(38,38,w-76,h-76);
+  g.fillStyle = gold; g.textAlign = 'center'; g.font = 'bold 76px Georgia, serif'; g.fillText(title, w/2, h/2);
+  g.font = 'bold 38px sans-serif'; g.fillText(sub, w/2, h/2+74);
+});
+const spine = colour => texture(512, 128, (g,w,h) => {
+  g.fillStyle = colour; g.fillRect(0,0,w,h); grain(g,w,h,5000,.08);
+  g.fillStyle = '#d9ae5c'; for(const x of [40,60,w-64,w-44]) g.fillRect(x,0,6,h);
+});
+const page = (heading, lines, font) => texture(768, 1024, (g,w,h) => {
+  g.fillStyle = '#efe3c6'; g.fillRect(0,0,w,h); grain(g,w,h,16000,.035);
+  g.fillStyle = '#7c2d12'; g.textAlign = 'center'; g.font = 'bold 58px ' + font; g.fillText(heading, w/2, 130);
+  g.fillRect(w/2-60, 165, 120, 3);
+  g.fillStyle = '#2e2318'; g.font = '34px ' + font;
+  for(let i = 0; i < 14; i++) g.fillText(lines[i % lines.length], w/2, 250 + i*52, w-150);
+});
+const english = page('Evening Stories', ['The lamp was lit, and the house grew quiet.','Grandmother opened the old blue book,','and the children gathered close to listen.','Outside, the rain spoke softly to the hills;','inside, every page became a new journey.','Some stories end when the book is closed.','The good ones stay with us for life.'], 'Georgia, serif');
+const kannada = page('ಸಂಜೆಯ ಕಥೆಗಳು', ['ಸಂಜೆ ದೀಪ ಬೆಳಗಿತು, ಮನೆ ಶಾಂತವಾಯಿತು.','ಅಜ್ಜಿ ಹಳೆಯ ಪುಸ್ತಕವನ್ನು ತೆರೆದರು.','ಮಕ್ಕಳು ಕಥೆ ಕೇಳಲು ಹತ್ತಿರ ಬಂದರು.','ಹೊರಗೆ ಮಳೆ, ಒಳಗೆ ಬೆಚ್ಚನೆಯ ಮಾತು.','ಪ್ರತಿ ಪುಟವೂ ಒಂದು ಹೊಸ ಪ್ರಯಾಣ.','ಕೆಲವು ಕಥೆಗಳು ಸದಾ ನಮ್ಮೊಂದಿಗಿರುತ್ತವೆ.','ಮನೆಮಂದಿ ಒಟ್ಟಾಗಿ ಹಾಡುವುದು ಸಂಭ್ರಮ.'], 'sans-serif');
+const solid = c => texture(8, 8, g => { g.fillStyle = c; g.fillRect(0,0,8,8); });
+const brass = texture(256, 256, (g,w,h) => { g.fillStyle = '#d6a449'; g.fillRect(0,0,w,h);
+  for(let y = 0; y < h; y += 3){ g.fillStyle = `rgba(90,55,10,${rnd()*.16})`; g.fillRect(0,y,w,1); } });
+
+/* ---------- geometry ---------- */
+const parts = [];
+function makePart(tex, rough, metal){
+  const part = {tex, rough, metal, vao: gl.createVertexArray(), buf: gl.createBuffer(), idx: gl.createBuffer(), count: 0};
+  gl.bindVertexArray(part.vao); gl.bindBuffer(gl.ARRAY_BUFFER, part.buf);
+  [[0,3,0],[1,3,12],[2,2,24]].forEach(([i,n,off]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,off); });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.idx); parts.push(part); return part;
+}
+// surface from a function (u,v) -> point; normals come from neighbouring points
+function fill(part, nu, nv, f, uv = (u,v) => [u,v]){
+  const data = [], ids = [], sub = (a,b) => a.map((x,i) => x-b[i]);
+  for(let j = 0; j <= nv; j++) for(let i = 0; i <= nu; i++){
+    const u = i/nu, v = j/nv, e = .002;
+    const a = sub(f(Math.min(1,u+e),v), f(Math.max(0,u-e),v)), b = sub(f(u,Math.min(1,v+e)), f(u,Math.max(0,v-e)));
+    data.push(...f(u,v), ...norm(cross(a,b)), ...uv(u,v));
+  }
+  for(let j = 0; j < nv; j++) for(let i = 0; i < nu; i++){
+    const a = j*(nu+1)+i, b = a+nu+1; ids.push(a,a+1,b+1, a,b+1,b);
+  }
+  gl.bindVertexArray(part.vao); gl.bindBuffer(gl.ARRAY_BUFFER, part.buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ids), gl.STATIC_DRAW);
+  part.count = ids.length;
+}
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x/l); };
+const mover = (x,y,z,turn=0,tilt=0) => ([a,b,c]) => {
+  const b2 = b*Math.cos(tilt) - c*Math.sin(tilt), c2 = b*Math.sin(tilt) + c*Math.cos(tilt);
+  return [x + a*Math.cos(turn) + c2*Math.sin(turn), y + b2, z - a*Math.sin(turn) + c2*Math.cos(turn)];
+};
+// box with rounded edges, so highlights catch the corners like a real object
+function box(size, r, move, texs, rough=.6, metal=0){
+  const h = size.map(s => s/2);
+  const faces = [ // axis, sign, u axis, u sign, v axis, v sign
+    [1,1,0,1,2,-1],[1,-1,0,1,2,1],[2,1,0,1,1,1],[2,-1,0,-1,1,1],[0,1,2,-1,1,1],[0,-1,2,1,1,1]];
+  faces.forEach(([a,s,ua,us,va,vs], n) => {
+    const at = (u,v) => {
+      const q = [0,0,0]; q[a] = s*h[a]; q[ua] = us*(u*2-1)*h[ua]; q[va] = vs*(v*2-1)*h[va];
+      const c = q.map((x,i) => Math.max(-h[i]+r, Math.min(h[i]-r, x)));
+      const d = norm(q.map((x,i) => x-c[i]));
+      return move(c.map((x,i) => x + d[i]*r));
+    };
+    fill(makePart(texs[n] || texs[0], rough, metal), 24, 24, at);
+  });
+}
+function book(x, y, z, w, t, d, turn, colour, title, sub){
+  const m = mover(x,y,z,turn), cover = leather(colour), face = title ? leather(colour,title,sub) : cover;
+  const at = (dx,dy,dz) => p => m([p[0]+dx, p[1]+dy, p[2]+dz]);
+  box([w,.045,d], .018, at(0,t/2-.022,0), [face,cover,cover], .5);
+  box([w,.045,d], .018, at(0,-t/2+.022,0), [cover], .5);
+  box([w-.09,t-.07,d-.08], .01, at(.01,0,0), [edges], .9);
+  box([.07,t,d], .033, at(-w/2+.03,0,0), [spine(colour)], .45);
+}
+function lathe(tex, profile, move, rough, metal){
+  const n = profile.length - 1;
+  fill(makePart(tex, rough, metal), 48, n*4, (u,v) => {
+    const k = Math.min(n - 1, Math.floor(v*n)), f = v*n - k;
+    const r = profile[k][0] + (profile[k+1][0]-profile[k][0])*f, y = profile[k][1] + (profile[k+1][1]-profile[k][1])*f;
+    return move([Math.cos(u*6.2832)*r, y, -Math.sin(u*6.2832)*r]);
+  });
+}
+function tube(tex, points, radius){
+  const n = points.length - 1;
+  const spline = v => { const s = Math.min(n-1, Math.floor(v*n)), f = v*n - s;
+    const [a,b,c,d] = [-1,0,1,2].map(o => points[Math.max(0,Math.min(n,s+o))]);
+    return b.map((_,i) => .5*(2*b[i] + (c[i]-a[i])*f + (2*a[i]-5*b[i]+4*c[i]-d[i])*f*f + (3*b[i]-a[i]-3*c[i]+d[i])*f*f*f)); };
+  fill(makePart(tex, .8, 0), 8, 80, (u,v) => { const p = spline(v), a = u*6.2832;
+    return [p[0] + Math.cos(a)*radius, p[1] + Math.sin(a)*radius, p[2] + Math.sin(a)*radius*.6]; });
+}
+
+// table
+fill(makePart(wood, .38, 0), 40, 40, (u,v) => [(u-.5)*14, 0, (.5-v)*9]);
+
+// novels, stacked at the back left
+book(-1.9, .14, -.7, 1.5, .28, 1.05,  .22, '#1f3566');
+book(-1.86, .39, -.72, 1.38, .22, .98, -.12, '#2c5a3c');
+// the novel standing on the stack, cover facing the customer
+const nm = mover(-1.82, .955, -.52, .34, 1.27);
+const nc = leather('#7c2320'), nf = leather('#7c2320', 'ಕಾದಂಬರಿ', 'NOVELS');
+const up = (dx, dy) => p => nm([p[0]+dx, p[1]+dy, p[2]]);
+box([1.22,.045,.94], .018, up(0,.078), [nf,nc,nc], .55);
+box([1.14,.11,.87], .01, up(.01,0), [edges], .9);
+box([1.22,.045,.94], .018, up(0,-.078), [nc], .55);
+box([.075,.2,.94], .035, up(-.58,0), [spine('#7c2320')], .45);
+
+// bhajana book leaning on a wooden stand, back right
+const bm = mover(1.62, .6, -.62, -.38, .98);
+const bp = leather('#8a3d12', 'ಭಜನೆ', 'BHAJANS');
+const slab = (dy, dz) => p => bm([p[0], p[1]+dy, p[2]+dz]);
+box([1.3,.05,1.02], .02, slab(.07,0), [bp], .45);
+box([1.22,.1,.95], .01, slab(0,0), [edges], .9);
+box([1.3,.05,1.02], .02, slab(-.07,0), [bp], .45);
+const dark = texture(256,256,(g,w,h) => { g.drawImage(cvWood(), 0, 0, w, h); });
+function cvWood(){ const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#3d2112'; g.fillRect(0,0,256,256); for(let i = 0; i < 200; i++){ g.fillStyle = `rgba(150,90,45,${rnd()*.2})`; g.fillRect(0,rnd()*256,256,1+rnd()*2); } return c; }
+box([1.42,.1,.16], .03, slab(-.1,.54), [dark], .4);
+box([.1,.8,.1], .025, mover(1.72,.38,-.9,-.38,-.25), [dark], .4);
+
+// brass oil lamp
+const lx = -.35, lz = -.98;
+lathe(brass, [[0,0],[.34,0],[.34,.05],[.22,.09],[.1,.15],[.065,.25],[.1,.34],[.055,.42],[.05,.66],[.11,.72],[.06,.77],[.3,.87],[.34,.93],[.31,.94],[.24,.9],[0,.89]], mover(lx,0,lz), .24, 1);
+tube(solid('#e8dcc0'), [[lx,.88,lz],[lx+.03,.94,lz+.1],[lx+.02,.98,lz+.2]], .018);
+const flameAt = [lx+.02, 1.13, lz+.21];
+
+// pair of hand cymbals with their red cord
+const cym = [[0,.115],[.05,.12],[.1,.095],[.13,.045],[.2,.028],[.29,.006],[.29,.022],[.2,.048],[.14,.066],[.1,.115],[.05,.142],[0,.145]];
+lathe(brass, cym, mover(1.55,0,.72), .2, 1);
+lathe(brass, cym, mover(2.08,.06,.42,0,.2), .2, 1);
+tube(solid('#9f1d1d'), [[1.55,.15,.72],[1.66,.2,.78],[1.8,.03,.9],[2.04,.03,.86],[2.14,.12,.62],[2.08,.21,.45]], .016);
+
+// open story book in front
+const ox = -.12, oz = .55, PW = 1.12, PD = 1.42;
+const cov = leather('#17402f');
+box([PW*2+.16,.05,PD+.12], .02, mover(ox,.025,oz), [cov], .5);
+const rise = u => .06 + .14*Math.pow(Math.sin(Math.min(1,u*3.2)*1.5708), .7) - .085*u*u;
+const zAt = v => oz + PD/2 - v*PD;
+fill(makePart(english, .85, 0), 40, 2, (u,v) => [ox - (1-u)*PW, rise(1-u), zAt(v)]);
+fill(makePart(kannada, .85, 0), 40, 2, (u,v) => [ox + u*PW, rise(u), zAt(v)]);
+for(const s of [-1,1]){
+  fill(makePart(edges,.9,0), 40, 2, (u,v) => [ox + s*u*PW, .05 + v*(rise(u)-.05), oz+PD/2], (u,v) => [u*3, v*.4]);
+  fill(makePart(edges,.9,0), 2, 2, (u,v) => [ox + s*PW, .05 + v*(rise(1)-.05), zAt(u)], (u,v) => [u*3, v*.3]);
+}
+// the turning leaf, one face for each side
+const front = makePart(kannada, .85, 0), back = makePart(english, .85, 0);
+function turnPage(t){
+  const cycle = (t % 5.5)/5.5, k = Math.min(1, Math.max(0, (cycle-.25)/.6)), e = k*k*(3-2*k), th = e*Math.PI;
+  const N = 40, pts = [[0,0]];
+  for(let i = 1; i <= N; i++){
+    const u = i/N, a = th - Math.sin(th)*(u - .35)*1.7;          // bend: the free edge lags behind
+    pts.push([pts[i-1][0] + Math.cos(a)*PW/N, pts[i-1][1] + Math.sin(a)*PW/N]);
+  }
+  const at = (u,v,lift) => {
+    const i = Math.min(N-1, Math.floor(u*N)), f = u*N - i, x = pts[i][0] + (pts[i+1][0]-pts[i][0])*f, y = pts[i][1] + (pts[i+1][1]-pts[i][1])*f;
+    const rest = rise(u) * (1 - Math.sin(th)*.8);
+    return [ox + x, rest + Math.max(0,y) + .006 + lift + Math.sin(th)*v*v*.06*u, zAt(v)];
+  };
+  fill(front, N, 6, (u,v) => at(u,v,.002));
+  fill(back, N, 6, (u,v) => at(u,v,0), (u,v) => [1-u,v]);
+}
+
+/* ---------- matrices ---------- */
+const mul = (a,b) => { const o = new Float32Array(16); for(let c=0;c<4;c++) for(let r=0;r<4;r++) for(let k=0;k<4;k++) o[c*4+r] += a[k*4+r]*b[c*4+k]; return o; };
+function look(eye, to){
+  const z = norm(eye.map((v,i) => v-to[i])), x = norm(cross([0,1,0],z)), y = cross(z,x), d = a => -a.reduce((s,v,i) => s+v*eye[i], 0);
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, d(x),d(y),d(z),1]);
+}
+const persp = (fov,asp,n,f) => { const t = 1/Math.tan(fov/2); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]); };
+const ortho = (s,n,f) => new Float32Array([1/s,0,0,0, 0,1/s,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1]);
+const LVP = mul(ortho(3.8,1,14), look([-3.3,4.5,2.7], [0,0,0]));
+
+/* ---------- shadow map ---------- */
+const smap = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, smap);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 2048, 2048, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, smap, 0);
+gl.activeTexture(gl.TEXTURE0);
+
+/* ---------- drawing ---------- */
+const empty = gl.createVertexArray();
+const draw = part => { gl.bindVertexArray(part.vao); gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, 0); };
+let mx = 0, my = 0, sx = 0, sy = 0;
+function frame(ms){
+  const t = still ? .5 : ms/1000;
+  const dpr = Math.min(devicePixelRatio, 2), W = Math.round(cv.clientWidth*dpr), H = Math.round(cv.clientHeight*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  turnPage(t);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0,0,2048,2048); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(depth.p); gl.uniformMatrix4fv(depth.u('LVP'), false, LVP); parts.slice(1).forEach(draw);
+
+  sx += (mx-sx)*.04; sy += (my-sy)*.04;
+  const a = Math.sin(t*.22)*.13 + sx*.3, aspect = W/H, to = [0,.3,-.1];
+  const eye = [Math.sin(a)*4.9, 2.85 - sy*.5, Math.cos(a)*4.9 - .1];
+  const view = look(eye,to), VP = mul(persp(Math.max(.64, 2*Math.atan(.55/aspect)), aspect, .1, 40), view);
+  const flick = 1 + Math.sin(t*11)*.05 + Math.sin(t*23)*.035 + Math.sin(t*5.3)*.04;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,H);
+  gl.clearColor(.051,.082,.071,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(main.p);
+  gl.uniformMatrix4fv(main.u('VP'), false, VP); gl.uniformMatrix4fv(main.u('LVP'), false, LVP);
+  gl.uniform1i(main.u('map'), 0); gl.uniform1i(main.u('shadow'), 1);
+  gl.uniform3fv(main.u('eye'), eye); gl.uniform3fv(main.u('flame'), flameAt); gl.uniform1f(main.u('flick'), flick);
+  for(const part of parts){
+    gl.bindTexture(gl.TEXTURE_2D, part.tex); gl.uniform1f(main.u('rough'), part.rough); gl.uniform1f(main.u('metal'), part.metal);
+    draw(part);
+  }
+  // flame, its glow and dust floating in the lamp light
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  gl.useProgram(sprite.p); gl.bindVertexArray(empty);
+  gl.uniformMatrix4fv(sprite.u('VP'), false, VP); gl.uniform1f(sprite.u('time'), t);
+  gl.uniform3f(sprite.u('right'), view[0], view[4], view[8]); gl.uniform3f(sprite.u('up'), view[1], view[5], view[9]);
+  const put = (at, w, h, kind) => { gl.uniform3fv(sprite.u('at'), at); gl.uniform2f(sprite.u('size'), w, h); gl.uniform1f(sprite.u('kind'), kind); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); };
+  put(flameAt, .085, .2*flick, 0);
+  put(flameAt, .8*flick, .8*flick, 1);
+  for(let i = 0; i < 45; i++){
+    const p = (t*.015*(1 + i%3) + i*.137) % 1;
+    put([Math.sin(i*12.9)*2.2 + Math.sin(t*.3+i)*.12, .3 + p*1.7, Math.cos(i*7.3)*1.1], .012, .012, 2);
+  }
+  if(!still) requestAnimationFrame(frame);
+}
+addEventListener('pointermove', e => { mx = e.clientX/innerWidth - .5; my = e.clientY/innerHeight - .5; });
+if(still) addEventListener('resize', () => requestAnimationFrame(frame));
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

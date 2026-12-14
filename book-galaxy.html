@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhramari Book Mart - Book Galaxy</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Plus+Jakarta+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{height:100vh;overflow:hidden;background:radial-gradient(circle,#1D2B24,#090f0d 70%);
+       color:#F4EFE6;font-family:'Plus Jakarta Sans',sans-serif}
+  canvas{display:block;cursor:grab;touch-action:none}
+  header,footer{position:fixed;left:0;right:0;text-align:center;pointer-events:none;padding:0 20px}
+  header{top:36px}
+  h1{font:700 clamp(28px,5vw,54px) 'Fraunces',serif;text-shadow:0 4px 20px #000}
+  footer{bottom:30px}
+  #name{font:700 clamp(19px,4vw,26px) 'Fraunces',serif;color:#D99B52;margin-bottom:8px}
+  p{color:#A6B3AB;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>A universe of books</h1><p>Bhramari Book Mart · Belthangadi</p></header>
+<footer><div id="name">Novels</div><p>Drag to spin the shelf</p></footer>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+// [name shown below, colour, lines printed on the cover]
+const items = [
+  ['Novels (English & Kannada)','#C2410C','Novels'],
+  ['Bhajana Books','#92400E','Bhajana|Books'],
+  ['Dictionaries','#1E3A8A','Dictionaries'],
+  ['Competitive Exam Guides','#15803D','Competitive|Exam|Guides'],
+  ['Children’s Books & Colouring Books','#BE185D','Children’s &|Colouring|Books'],
+  ['Craft Books','#A16207','Craft|Books'],
+  ['Herbal Medicine Books','#3F6212','Herbal|Medicine'],
+  ['Food Preparation & Cooking Books','#BE123C','Food &|Cooking'],
+  ['Biographies & Inspirational Books','#854D0E','Biographies &|Inspirational'],
+  ['History & Military Books','#4B5563','History &|Military'],
+  ['Epics, Mythology & Religious Scriptures','#9A3412','Epics,|Mythology &|Scriptures'],
+  ['Other Books','#475569','Other|Books']
+];
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, .1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.8);
+sun.position.set(3, 5, 6);
+scene.add(sun);
+
+function coverTexture(title, colour){
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 720;
+  const g = c.getContext('2d');
+  g.fillStyle = colour; g.fillRect(0,0,512,720);
+  g.strokeStyle = '#F4EFE6aa'; g.lineWidth = 5; g.strokeRect(30,30,452,660);
+  g.fillStyle = '#FFF7E8'; g.textAlign = 'center';
+  g.font = 'bold 30px sans-serif'; g.fillText('BHRAMARI', 256, 100);
+  g.font = 'bold 64px Georgia, serif';
+  title.split('|').forEach((w,i,all) => g.fillText(w, 256, 360 + (i-(all.length-1)/2)*80, 420));
+  g.fillRect(196, 560, 120, 3);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const ring = new THREE.Group();
+scene.add(ring);
+const R = 5, step = Math.PI*2/items.length;
+const paper = new THREE.MeshStandardMaterial({ color:0xf4efe6 });
+
+const books = items.map(([, colour, title], i) => {
+  const cover = new THREE.MeshStandardMaterial({ map:coverTexture(title,colour), roughness:.6 });
+  const plain = new THREE.MeshStandardMaterial({ color:colour });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, .32),
+    [paper, plain, paper, paper, cover, cover]);
+  mesh.position.set(Math.sin(i*step)*R, 0, Math.cos(i*step)*R);
+  mesh.rotation.y = i*step;
+  ring.add(mesh);
+  return mesh;
+});
+
+const stars = new THREE.BufferGeometry();
+stars.setAttribute('position', new THREE.Float32BufferAttribute(
+  Array.from({length:2400}, () => (Math.random()-.5)*30), 3));
+const dust = new THREE.Points(stars, new THREE.PointsMaterial({ color:0xd99b52, size:.04 }));
+scene.add(dust);
+
+let angle = 0, speed = .003, dragging = false, lastX = 0;
+const el = renderer.domElement;
+el.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointermove', e => {
+  if(!dragging) return;
+  speed = (e.clientX - lastX)*.005;
+  angle += speed; lastX = e.clientX;
+});
+el.addEventListener('pointerup', () => dragging = false);
+el.addEventListener('pointercancel', () => dragging = false);
+
+function resize(){
+  camera.aspect = innerWidth/innerHeight;
+  camera.position.set(0, 1.2, innerWidth < 700 ? 16 : 11.5);
+  camera.lookAt(0,0,0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+
+const label = document.getElementById('name');
+renderer.setAnimationLoop(time => {
+  if(!dragging){ angle += speed; speed += (.003 - speed)*.03; }
+  ring.rotation.y = angle;
+  const front = ((Math.round(-angle/step) % items.length) + items.length) % items.length;
+  label.textContent = items[front][0];
+  books.forEach((b,i) => {
+    b.position.y = Math.sin(time*.0015 + i)*.15;
+    const s = b.scale.x + ((i===front ? 1.25 : 1) - b.scale.x)*.08;
+    b.scale.setScalar(s);
+  });
+  dust.rotation.y = time*.00003;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
