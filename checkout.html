@@ -63,6 +63,8 @@
             <h3>3. Payment</h3>
             <div class="pay-tabs" role="tablist">
               <button class="pay-tab on" data-pay="upi" role="tab">UPI / QR</button>
+              <button class="pay-tab" data-pay="card" role="tab">Card</button>
+              <button class="pay-tab" data-pay="netbanking" role="tab">NetBanking</button>
               <button class="pay-tab" data-pay="cod" role="tab">Cash on Delivery</button>
             </div>
 
@@ -76,6 +78,14 @@
                 </div>
               </div>
               <p class="note" style="margin-top:14px">We confirm your payment manually on WhatsApp before dispatch. This page does not verify UPI payments automatically.</p>
+            </div>
+
+            <div class="pay-panel" id="pay-card">
+              <p class="note" style="margin-bottom:14px"><strong>Card payments are not enabled yet.</strong> No card details are requested or collected. A verified payment-gateway account must be connected before customers can pay by card. Please choose UPI / QR or Cash on Delivery for now.</p>
+            </div>
+
+            <div class="pay-panel" id="pay-netbanking">
+              <p class="note" style="margin-bottom:14px"><strong>NetBanking is not enabled yet.</strong> Choosing a bank here would not transfer money. A verified payment-gateway account must be connected before customers can pay by NetBanking. Please choose UPI / QR or Cash on Delivery for now.</p>
             </div>
 
             <div class="pay-panel" id="pay-cod">
@@ -138,7 +148,7 @@ window.addEventListener('bbm:ready', function () {
   if (BBM.cloud && BBM.cloud.loadPaymentSettings) BBM.cloud.loadPaymentSettings().then(v=>{UPI_ID=String((v&&v.upiId)||UPI_ID).trim();render();}).catch(()=>{render();});
   const ORDER_KEY = 'bbm_last_order_v1';
   let method = 'upi', qr = null;
-  const PAY_LABEL = { upi: 'UPI / QR', cod: 'Cash on Delivery' };
+  const PAY_LABEL = { upi: 'UPI / QR', card: 'Card (not enabled)', netbanking: 'NetBanking (not enabled)', cod: 'Cash on Delivery' };
 
   function upiUri(amount) {
     return 'upi://pay?pa=' + encodeURIComponent(UPI_ID) + '&pn=' + encodeURIComponent('Bhramari Book Mart') + '&am=' + amount + '&cu=INR&tn=' + encodeURIComponent('Book order');
@@ -184,6 +194,7 @@ window.addEventListener('bbm:ready', function () {
   $('placeOrder').addEventListener('click', async () => {
     const items = BBM.cart.items(); if (!items.length) return;
     $('formError').style.display = 'none';
+    if (method === 'card' || method === 'netbanking') return fail('This payment method is not connected to a real payment gateway yet. Please choose UPI / QR or Cash on Delivery.', $('placeOrder'));
     if (method === 'upi' && !UPI_ID) return fail('The shop has not set its real UPI ID yet. Please contact the shop on WhatsApp.', $('placeOrder'));
     const v = id => $(id).value.trim();
     if (!$('privacyConsent').checked) return fail('Please read the Privacy Notice and agree to the use of your details to process this order.', $('privacyConsent'));
@@ -196,8 +207,11 @@ window.addEventListener('bbm:ready', function () {
     if (!/^\d{6}$/.test(v('f-pin'))) return fail('Please enter a valid 6-digit PIN code.', $('f-pin'));
     const now = new Date();
     const id = 'BBM-' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
+    const notificationToken = (window.crypto && typeof window.crypto.randomUUID === 'function')
+      ? window.crypto.randomUUID()
+      : String(Date.now()) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
     const order = {
-      id, date: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+      id, notificationToken, date: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
       items: items.map(i => { const b = BBM.byId(i.id); return { title: b.title, qty: i.qty, price: b.price }; }),
       sub: BBM.cart.subtotal(), ship: BBM.cart.shipping(), total: BBM.cart.total(),
       method: PAY_LABEL[method] + (method === 'upi' && v('f-utr') ? ' (ref: ' + v('f-utr') + ')' : ''),
@@ -213,6 +227,17 @@ window.addEventListener('bbm:ready', function () {
       }
       await BBM.cloud.createOrder(order);
       order.onlineSaved=true;
+      // Notify the owner only after the order has been saved. Notification failure must not undo the order.
+      try {
+        if (BBM.cloud.client && BBM.cloud.client.functions) {
+          const { data, error } = await BBM.cloud.client.functions.invoke('notify-new-order', {
+            body: { orderId: order.id, notificationToken: order.notificationToken }
+          });
+          if (error || (data && data.error)) console.warn('Owner order notification was not confirmed:', error || data.error);
+        }
+      } catch (notifyError) {
+        console.warn('Owner order notification failed; the order is still saved:', notifyError);
+      }
       try { sessionStorage.setItem(ORDER_KEY, JSON.stringify(order)); } catch (e) {}
       showReceipt(order);
     } catch(err) { fail('Order was not submitted to the shop. '+(err.message||'Please try again.'),submitBtn); }
@@ -242,7 +267,7 @@ window.addEventListener('bbm:ready', function () {
     let o=null;try{o=JSON.parse(sessionStorage.getItem(ORDER_KEY)||'null');}catch(_){}if(!o){return;}
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const rows=o.items.map(i=>'<tr><td>'+esc(i.title)+'</td><td>'+i.qty+'</td><td>'+BBM.inr(i.price*i.qty)+'</td></tr>').join('');
-    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop.')+'</p></body></html>';
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop; card and netbanking options are demo only.')+'</p></body></html>';
     const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Bhramari-Receipt-'+o.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   window.addEventListener('bbm:cart', render);

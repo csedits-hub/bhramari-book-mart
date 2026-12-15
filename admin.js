@@ -45,54 +45,19 @@
   $('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed))throw Error('Backup must contain a list of books.');const valid=parsed.every(b=>b&&b.id&&b.title&&b.author&&cats[b.cat]&&Number.isFinite(Number(b.price)));if(!valid)throw Error('The backup contains invalid book entries.');if(confirm('Import '+parsed.length+' books into the catalogue?')){await cloud.replaceBooks(parsed);await reload();setStatus('Inventory backup imported.')}}catch(err){setStatus(err.message||'Could not import backup.',true)}e.target.value=''});
   $('clearCustomBtn').addEventListener('click',async()=>{const ownerItems=items.filter(b=>b.ownerAdded);if(ownerItems.length&&confirm('Delete all books added through this dashboard? Built-in catalogue books will remain. This cannot be undone.')){try{for(const b of [...ownerItems])await cloud.deleteBook(b.id);await reload();clearForm();setStatus('Owner-added inventory cleared.')}catch(err){setStatus(err.message,true)}}});
   function workspace(on){$('ownerWorkspace').style.display=on?'grid':'none';$('ownerLogoutBtn').style.display=on&&cloud.configured?'inline-flex':'none';$('ownerLoginBtn').style.display=on?'none':'inline-flex';$('ownerEmail').disabled=on;$('ownerPassword').disabled=on;}
-  $('ownerLoginForm').addEventListener('submit',async e=>{e.preventDefault();$('ownerLoginBtn').disabled=true;authStatus('Signing in…');try{await cloud.signIn($('ownerEmail').value.trim(),$('ownerPassword').value);await reload();workspace(true);authStatus('Signed in. Your online inventory is ready.');await loadOrders()}catch(err){authStatus(err.message||'Sign in failed. Check your email and password.',true)}finally{$('ownerLoginBtn').disabled=false}});
-  
-  // Forgot password: send a Supabase password recovery email.
-  const forgotBtn = $('forgotPasswordBtn');
-
-  if (forgotBtn) {
-    forgotBtn.addEventListener('click', async () => {
-      const email = $('ownerEmail').value.trim();
-
-      if (!email) {
-        authStatus('Enter your owner email first.', true);
-        $('ownerEmail').focus();
-        return;
-      }
-
-      if (!cloud.configured || !cloud.client) {
-        authStatus('Password recovery is not configured.', true);
-        return;
-      }
-
-      forgotBtn.disabled = true;
-      authStatus('Sending password reset email…');
-
-      try {
-        const { error } = await cloud.client.auth.resetPasswordForEmail(
-          email,
-          {
-            redirectTo: window.location.origin + '/reset-password.html'
-          }
-        );
-
-        if (error) throw error;
-
-        authStatus(
-          'Password reset email sent. Check your inbox and spam folder.'
-        );
-      } catch (err) {
-        authStatus(
-          err.message || 'Could not send the password reset email.',
-          true
-        );
-      } finally {
-        forgotBtn.disabled = false;
-      }
-    });
+  let liveOrdersChannel = null;
+  function subscribeToLiveOrders(){
+    if(!cloud.configured || !cloud.client || liveOrdersChannel) return;
+    liveOrdersChannel = cloud.client.channel('bbm-live-orders')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        loadOrders().catch(err => orderStatus('Live order refresh failed: ' + (err.message || 'Unknown error'), true));
+      }).subscribe();
   }
-
-  $('ownerLogoutBtn').addEventListener('click',async()=>{try{await cloud.signOut();workspace(false);items=[];draw();authStatus('Signed out.')}catch(err){authStatus(err.message,true)}});
+  function unsubscribeFromLiveOrders(){
+    if(liveOrdersChannel && cloud.client){ cloud.client.removeChannel(liveOrdersChannel); liveOrdersChannel = null; }
+  }
+  $('ownerLoginForm').addEventListener('submit',async e=>{e.preventDefault();$('ownerLoginBtn').disabled=true;authStatus('Signing in…');try{await cloud.signIn($('ownerEmail').value.trim(),$('ownerPassword').value);await reload();workspace(true);authStatus('Signed in. Your online inventory is ready.');await loadOrders();subscribeToLiveOrders()}catch(err){authStatus(err.message||'Sign in failed. Check your email and password.',true)}finally{$('ownerLoginBtn').disabled=false}});
+  $('ownerLogoutBtn').addEventListener('click',async()=>{try{unsubscribeFromLiveOrders();await cloud.signOut();workspace(false);items=[];draw();authStatus('Signed out.')}catch(err){authStatus(err.message,true)}});
   const orderStatus=(msg,bad=false)=>{const el=$('ordersStatus');el.textContent=msg;el.style.color=bad?'#ffb4a0':'#a9e6b8'};
   async function loadOrders(){
     const list=$('ordersList'); if(!cloud.configured){list.innerHTML='<div class="admin-empty"><strong>Online orders are not connected.</strong>Configure Supabase to receive orders from customers on other devices.</div>';orderStatus('Local preview mode: online order confirmation is unavailable.');return;}
@@ -100,13 +65,13 @@
     const {data,error}=await cloud.client.from('orders').select('*').order('created_at',{ascending:false}).limit(100);
     if(error){list.innerHTML='';orderStatus('Could not load orders. Run the updated supabase-setup.sql and check permissions: '+error.message,true);return;}
     if(!data||!data.length){list.innerHTML='<div class="admin-empty"><strong>No orders yet.</strong>New customer orders will appear here after online setup.</div>';orderStatus('No customer orders found.');return;}
-    list.innerHTML=data.map(o=>{const lines=(Array.isArray(o.items)?o.items:[]).map(i=>esc(i.title)+' × '+Number(i.qty||0)).join(', ');const paid=o.payment_status==='paid';const email=o.email?esc(o.email):'No email provided';return '<article class="admin-book" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>'+esc(o.id)+' · ₹'+Number(o.total||0).toLocaleString('en-IN')+'</h3><p>'+esc(o.customer_name)+' · '+esc(o.phone)+' · '+email+'</p><p>'+esc(lines)+'</p><p>Delivery: '+esc(o.address||'')+'</p><span class="book-stock '+(paid?'':'out')+'">'+(paid?'Paid':'Payment pending')+' · '+esc(o.payment_method||'UPI')+(o.upi_reference?' · Ref: '+esc(o.upi_reference):'')+'</span></div><div class="admin-book-actions">'+(paid?(o.receipt_email_sent?'<span class="book-stock">Receipt email sent</span>':'<button type="button" data-confirm-paid="'+esc(o.id)+'">Retry receipt email</button>'):'<button type="button" data-confirm-paid="'+esc(o.id)+'">Confirm payment &amp; email receipt</button>')+'</div></article>'}).join('');
-    orderStatus('Showing '+data.length+' recent order(s). Confirm only after checking the actual bank/UPI transaction.');
+    list.innerHTML=data.map(o=>{const lines=(Array.isArray(o.items)?o.items:[]).map(i=>esc(i.title)+' × '+Number(i.qty||0)).join(', ');const paid=String(o.payment_status||'').toLowerCase()==='paid';const isCod=String(o.payment_method||'').toLowerCase().includes('cash on delivery');const email=o.email?esc(o.email):'No email provided';const status=paid?'Paid':(isCod?'Cash on Delivery · cash not yet collected':'Payment pending verification');const action=paid?(o.receipt_email_sent?'<span class="book-stock">Receipt email sent</span>':'<button type="button" data-confirm-paid="'+esc(o.id)+'" data-payment-kind="retry">Retry receipt email</button>'):(isCod?'<button type="button" data-confirm-paid="'+esc(o.id)+'" data-payment-kind="cod">Mark cash collected &amp; email receipt</button>':'<button type="button" data-confirm-paid="'+esc(o.id)+'" data-payment-kind="upi">Confirm UPI payment &amp; email receipt</button>');return '<article class="admin-book" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>'+esc(o.id)+' · ₹'+Number(o.total||0).toLocaleString('en-IN')+'</h3><p>'+esc(o.customer_name)+' · '+esc(o.phone)+' · '+email+'</p><p>'+esc(lines)+'</p><p>Delivery: '+esc(o.address||'')+'</p><span class="book-stock '+(paid?'':'out')+'">'+status+' · '+esc(o.payment_method||'UPI')+(o.upi_reference?' · Ref: '+esc(o.upi_reference):'')+'</span></div><div class="admin-book-actions">'+action+'</div></article>'}).join('');
+    orderStatus('Showing '+data.length+' recent order(s). Verify UPI payments in the shop account; mark COD paid only after cash is collected.');
   }
   $('refreshOrdersBtn').addEventListener('click',()=>loadOrders().catch(e=>orderStatus(e.message,true)));
-  $('ordersList').addEventListener('click',async e=>{const btn=e.target.closest('[data-confirm-paid]');if(!btn)return;const id=btn.dataset.confirmPaid;if(!confirm('Have you checked the bank/UPI app and verified that this exact payment was received? Only continue if yes.'))return;btn.disabled=true;btn.textContent='Confirming…';try{if(!cloud.configured||!cloud.user||!(await cloud.isAdmin()))throw Error('Sign in as the authorised owner first.');const {data,error}=await cloud.client.functions.invoke('confirm-upi-payment',{body:{orderId:id}});if(error)throw error;if(data&&data.error)throw Error(data.error);orderStatus(data?.emailSent?'Payment marked paid and receipt email sent.':'Payment marked paid, but receipt email was not sent. Check customer email and Resend setup.',!data?.emailSent);await loadOrders();}catch(err){orderStatus('Could not confirm payment: '+(err.message||'Unknown error')+'. Ensure the confirm-upi-payment function and Resend secrets are configured.',true);btn.disabled=false;btn.textContent='Confirm payment & email receipt';}});
+  $('ordersList').addEventListener('click',async e=>{const btn=e.target.closest('[data-confirm-paid]');if(!btn)return;const id=btn.dataset.confirmPaid;const kind=btn.dataset.paymentKind||'upi';let promptText='Have you checked the shop bank/UPI account and verified that this exact payment was received? Only continue if yes.';if(kind==='cod')promptText='Have you physically collected the full cash amount for this order? Only continue if the cash is already collected.';if(kind==='retry')promptText='Retry sending the receipt email for an order already marked paid?';if(!confirm(promptText))return;btn.disabled=true;btn.textContent='Processing…';try{if(!cloud.configured||!cloud.user||!(await cloud.isAdmin()))throw Error('Sign in as the authorised owner first.');const body={orderId:id};if(kind==='cod')body.cashCollected=true;if(kind==='upi')body.paymentVerified=true;const {data,error}=await cloud.client.functions.invoke('confirm-upi-payment',{body});if(error)throw error;if(data&&data.error)throw Error(data.error);orderStatus(data?.emailSent?'Order updated and receipt email sent.':(data?.alreadyPaid?'Order is already paid. Receipt email has not been sent; check Resend setup.':'Order updated, but receipt email was not sent. Check Resend configuration.'),!data?.emailSent);await loadOrders();}catch(err){let message=err?.message||'Unknown error';try{if(err?.context&&typeof err.context.json==='function'){const details=await err.context.json();if(details?.error)message=details.error;else if(details?.message)message=details.message;}}catch{}orderStatus('Could not update this order: '+message,true);btn.disabled=false;btn.textContent=kind==='cod'?'Mark cash collected & email receipt':(kind==='retry'?'Retry receipt email':'Confirm UPI payment & email receipt');}});
   async function start(){
-    if(cloud.configured){$('ownerLoginPanel').style.display='block';$('ownerLoginHint').textContent='Sign in with the email and password created for the shop owner in Supabase Authentication.';$('storageModeLabel').textContent='Online database';$('storageModeNotice').innerHTML='<strong>Online mode:</strong> Products and cover photos are shared across customer devices. Keep your owner login private.';$('ownerLoginBtn').style.display='inline-flex';workspace(false);try{await cloud.session();if(cloud.user){if(await cloud.isAdmin()){await reload();workspace(true);authStatus('You are signed in as '+cloud.user.email);await loadOrders()}else{await cloud.signOut();workspace(false);authStatus('This account is not authorised as the shop owner.',true)}}}catch(err){authStatus('Could not connect to the online store: '+err.message,true)}}
+    if(cloud.configured){$('ownerLoginPanel').style.display='block';$('ownerLoginHint').textContent='Sign in with the email and password created for the shop owner in Supabase Authentication.';$('storageModeLabel').textContent='Online database';$('storageModeNotice').innerHTML='<strong>Online mode:</strong> Products and cover photos are shared across customer devices. Keep your owner login private.';$('ownerLoginBtn').style.display='inline-flex';workspace(false);try{await cloud.session();if(cloud.user){if(await cloud.isAdmin()){await reload();workspace(true);authStatus('You are signed in as '+cloud.user.email);await loadOrders();subscribeToLiveOrders()}else{await cloud.signOut();workspace(false);authStatus('This account is not authorised as the shop owner.',true)}}}catch(err){authStatus('Could not connect to the online store: '+err.message,true)}}
     else{$('ownerLoginPanel').style.display='none';$('storageModeLabel').textContent='Local test mode';$('ownerLogoutBtn').style.display='none';workspace(true);$('storageModeNotice').innerHTML='<strong>Local testing only — no sign-in:</strong> You can test adding, editing, deleting and stock status without logging in. Changes are saved only in this browser and will NOT update the live website or other devices. Before publishing, configure Supabase so the owner dashboard is protected by email/password authentication.';try{await reload();authStatus('Test mode is open. Changes stay in this browser only.');await loadOrders()}catch(err){setStatus(err.message,true)}}
   }
   start().catch(err=>setStatus(err.message,true));
