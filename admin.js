@@ -46,6 +46,52 @@
   $('clearCustomBtn').addEventListener('click',async()=>{const ownerItems=items.filter(b=>b.ownerAdded);if(ownerItems.length&&confirm('Delete all books added through this dashboard? Built-in catalogue books will remain. This cannot be undone.')){try{for(const b of [...ownerItems])await cloud.deleteBook(b.id);await reload();clearForm();setStatus('Owner-added inventory cleared.')}catch(err){setStatus(err.message,true)}}});
   function workspace(on){$('ownerWorkspace').style.display=on?'grid':'none';$('ownerLogoutBtn').style.display=on&&cloud.configured?'inline-flex':'none';$('ownerLoginBtn').style.display=on?'none':'inline-flex';$('ownerEmail').disabled=on;$('ownerPassword').disabled=on;}
   $('ownerLoginForm').addEventListener('submit',async e=>{e.preventDefault();$('ownerLoginBtn').disabled=true;authStatus('Signing in…');try{await cloud.signIn($('ownerEmail').value.trim(),$('ownerPassword').value);await reload();workspace(true);authStatus('Signed in. Your online inventory is ready.');await loadOrders()}catch(err){authStatus(err.message||'Sign in failed. Check your email and password.',true)}finally{$('ownerLoginBtn').disabled=false}});
+  
+  // Forgot password: send a Supabase password recovery email.
+  const forgotBtn = $('forgotPasswordBtn');
+
+  if (forgotBtn) {
+    forgotBtn.addEventListener('click', async () => {
+      const email = $('ownerEmail').value.trim();
+
+      if (!email) {
+        authStatus('Enter your owner email first.', true);
+        $('ownerEmail').focus();
+        return;
+      }
+
+      if (!cloud.configured || !cloud.client) {
+        authStatus('Password recovery is not configured.', true);
+        return;
+      }
+
+      forgotBtn.disabled = true;
+      authStatus('Sending password reset email…');
+
+      try {
+        const { error } = await cloud.client.auth.resetPasswordForEmail(
+          email,
+          {
+            redirectTo: window.location.origin + '/reset-password.html'
+          }
+        );
+
+        if (error) throw error;
+
+        authStatus(
+          'Password reset email sent. Check your inbox and spam folder.'
+        );
+      } catch (err) {
+        authStatus(
+          err.message || 'Could not send the password reset email.',
+          true
+        );
+      } finally {
+        forgotBtn.disabled = false;
+      }
+    });
+  }
+
   $('ownerLogoutBtn').addEventListener('click',async()=>{try{await cloud.signOut();workspace(false);items=[];draw();authStatus('Signed out.')}catch(err){authStatus(err.message,true)}});
   const orderStatus=(msg,bad=false)=>{const el=$('ordersStatus');el.textContent=msg;el.style.color=bad?'#ffb4a0':'#a9e6b8'};
   async function loadOrders(){
