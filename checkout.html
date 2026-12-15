@@ -63,8 +63,6 @@
             <h3>3. Payment</h3>
             <div class="pay-tabs" role="tablist">
               <button class="pay-tab on" data-pay="upi" role="tab">UPI / QR</button>
-              <button class="pay-tab" data-pay="card" role="tab">Card</button>
-              <button class="pay-tab" data-pay="netbanking" role="tab">NetBanking</button>
               <button class="pay-tab" data-pay="cod" role="tab">Cash on Delivery</button>
             </div>
 
@@ -72,27 +70,12 @@
               <div class="qr-box">
                 <div id="qrcode" aria-label="UPI QR code"></div>
                 <div>
-                  <p><strong>Scan with any UPI app</strong><br>Pay <strong id="upiAmt">₹0</strong> to <strong>8296352905</strong> (Bhramari Book Mart).</p>
+                  <p><strong>Scan with any UPI app</strong><br>Pay <strong id="upiAmt">₹0</strong> to <strong id="upiRecipient">the shop owner's configured UPI ID</strong> (Bhramari Book Mart).</p>
                   <a class="btn btn-ghost btn-sm" id="upiLink" href="#">Open UPI app (mobile)</a>
                   <div class="field" style="margin:16px 0 0"><label for="f-utr">UPI reference / transaction ID (optional)</label><input id="f-utr" placeholder="Enter after paying"></div>
                 </div>
               </div>
               <p class="note" style="margin-top:14px">We confirm your payment manually on WhatsApp before dispatch. This page does not verify UPI payments automatically.</p>
-            </div>
-
-            <div class="pay-panel" id="pay-card">
-              <p class="note" style="margin-bottom:14px"><strong>Demo only.</strong> No real payment is taken here and card details are never stored or sent. Please do not enter real card details. We will share a secure payment option on WhatsApp.</p>
-              <div class="form-grid">
-                <div class="field full"><label for="c-num">Card number</label><input id="c-num" inputmode="numeric" maxlength="19" placeholder="0000 0000 0000 0000" autocomplete="off"></div>
-                <div class="field"><label for="c-exp">Expiry</label><input id="c-exp" placeholder="MM/YY" maxlength="5" autocomplete="off"></div>
-                <div class="field"><label for="c-cvv">CVV</label><input id="c-cvv" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-              </div>
-            </div>
-
-            <div class="pay-panel" id="pay-netbanking">
-              <p class="note" style="margin-bottom:14px"><strong>Demo only.</strong> NetBanking is simulated. We will confirm the payment method with you on WhatsApp.</p>
-              <div class="field"><label for="nb-bank">Choose your bank</label>
-                <select id="nb-bank"><option>State Bank of India</option><option>Canara Bank</option><option>Karnataka Bank</option><option>Union Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>Other bank</option></select></div>
             </div>
 
             <div class="pay-panel" id="pay-cod">
@@ -155,7 +138,7 @@ window.addEventListener('bbm:ready', function () {
   if (BBM.cloud && BBM.cloud.loadPaymentSettings) BBM.cloud.loadPaymentSettings().then(v=>{UPI_ID=String((v&&v.upiId)||UPI_ID).trim();render();}).catch(()=>{render();});
   const ORDER_KEY = 'bbm_last_order_v1';
   let method = 'upi', qr = null;
-  const PAY_LABEL = { upi: 'UPI / QR', card: 'Card (demo)', netbanking: 'NetBanking (demo)', cod: 'Cash on Delivery' };
+  const PAY_LABEL = { upi: 'UPI / QR', cod: 'Cash on Delivery' };
 
   function upiUri(amount) {
     return 'upi://pay?pa=' + encodeURIComponent(UPI_ID) + '&pn=' + encodeURIComponent('Bhramari Book Mart') + '&am=' + amount + '&cu=INR&tn=' + encodeURIComponent('Book order');
@@ -163,7 +146,8 @@ window.addEventListener('bbm:ready', function () {
   function drawQR(amount) {
     const box = $('qrcode');
     box.innerHTML = '';
-    if (!UPI_ID) { box.innerHTML = '<p style="padding:20px;font-size:.85rem">The shop has not configured its UPI ID yet. Please place your order through WhatsApp or contact the shop.</p>'; $('upiLink').removeAttribute('href'); $('upiLink').setAttribute('aria-disabled','true'); return; }
+    if (!UPI_ID) { box.innerHTML = '<p style="padding:20px;font-size:.85rem">The shop owner must save the real UPI ID in the Admin dashboard before UPI orders can be placed.</p>'; $('upiLink').removeAttribute('href'); $('upiLink').setAttribute('aria-disabled','true'); $('upiRecipient').textContent = 'UPI ID not configured'; return; }
+    $('upiRecipient').textContent = UPI_ID;
     if (window.QRCode) { qr = new QRCode(box, { text: upiUri(amount), width: 160, height: 160, colorDark: '#1C1917', colorLight: '#ffffff' }); }
     else box.innerHTML = '<p style="padding:20px;font-size:.85rem">QR could not load. Please use the UPI link.</p>';
     $('upiLink').href = upiUri(amount); $('upiLink').removeAttribute('aria-disabled');
@@ -192,8 +176,6 @@ window.addEventListener('bbm:ready', function () {
   }));
 
   /* light input formatting */
-  $('c-num').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim(); });
-  $('c-exp').addEventListener('input', e => { let v = e.target.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); e.target.value = v; });
   $('f-phone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
   $('f-pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
 
@@ -202,7 +184,6 @@ window.addEventListener('bbm:ready', function () {
   $('placeOrder').addEventListener('click', async () => {
     const items = BBM.cart.items(); if (!items.length) return;
     $('formError').style.display = 'none';
-    if (method === 'card' || method === 'netbanking') return fail('This payment option is a demo and cannot take real payments. Please choose UPI / QR or Cash on Delivery.', $('placeOrder'));
     if (method === 'upi' && !UPI_ID) return fail('The shop has not set its real UPI ID yet. Please contact the shop on WhatsApp.', $('placeOrder'));
     const v = id => $(id).value.trim();
     if (!$('privacyConsent').checked) return fail('Please read the Privacy Notice and agree to the use of your details to process this order.', $('privacyConsent'));
@@ -213,17 +194,13 @@ window.addEventListener('bbm:ready', function () {
     if (!v('f-addr')) return fail('Please enter your delivery address.', $('f-addr'));
     if (!v('f-town')) return fail('Please enter your town or city.', $('f-town'));
     if (!/^\d{6}$/.test(v('f-pin'))) return fail('Please enter a valid 6-digit PIN code.', $('f-pin'));
-    if (method === 'card') {
-      const digits = v('c-num').replace(/\s/g, '');
-      if (digits.length < 13 || !/^\d{2}\/\d{2}$/.test(v('c-exp')) || v('c-cvv').length < 3) return fail('Please complete the demo card fields, or choose another payment method.', $('c-num'));
-    }
     const now = new Date();
     const id = 'BBM-' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
     const order = {
       id, date: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
       items: items.map(i => { const b = BBM.byId(i.id); return { title: b.title, qty: i.qty, price: b.price }; }),
       sub: BBM.cart.subtotal(), ship: BBM.cart.shipping(), total: BBM.cart.total(),
-      method: PAY_LABEL[method] + (method === 'netbanking' ? ' – ' + $('nb-bank').value : '') + (method === 'upi' && v('f-utr') ? ' (ref: ' + v('f-utr') + ')' : ''),
+      method: PAY_LABEL[method] + (method === 'upi' && v('f-utr') ? ' (ref: ' + v('f-utr') + ')' : ''),
       paymentStatus: method === 'cod' ? 'Pay on delivery — not yet paid' : 'Awaiting shop verification — not automatically verified',
       name: v('f-name'), phone: v('f-phone'), email: v('f-email'), utr: v('f-utr'),
       addr: v('f-addr') + ', ' + v('f-town') + ' - ' + v('f-pin'), note: v('f-note'),
@@ -265,7 +242,7 @@ window.addEventListener('bbm:ready', function () {
     let o=null;try{o=JSON.parse(sessionStorage.getItem(ORDER_KEY)||'null');}catch(_){}if(!o){return;}
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const rows=o.items.map(i=>'<tr><td>'+esc(i.title)+'</td><td>'+i.qty+'</td><td>'+BBM.inr(i.price*i.qty)+'</td></tr>').join('');
-    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop; card and netbanking options are demo only.')+'</p></body></html>';
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop.')+'</p></body></html>';
     const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Bhramari-Receipt-'+o.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   window.addEventListener('bbm:cart', render);
