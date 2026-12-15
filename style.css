@@ -258,3 +258,8 @@ html.curtain-lock,html.curtain-lock body{overflow:hidden}.curtain{position:fixed
 
 /* Keep the final punctuation visibly distinct from the last letter. */
 .headline-period { display: inline-block; margin-left: .09em; }
+
+
+/* Book Quick View interaction: click the cover/card; no separate Quick View button. */
+.cover-wrap{cursor:pointer}
+.cover-wrap:focus-visible{outline:2px solid var(--amber);outline-offset:-4px}

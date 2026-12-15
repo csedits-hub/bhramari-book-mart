@@ -106,11 +106,10 @@
   BBM.cardHTML = function (b) {
     const meta = [b.age, b.exam, b.kind].filter(Boolean)[0];
     return '<article class="book-card" data-reveal="scale" data-id="' + b.id + '"><div class="book-card-inner">' +
-      '<div class="cover-wrap">' + BBM.coverHTML(b) + '</div>' +
+      '<div class="cover-wrap" role="button" tabindex="0" aria-label="Quick view: ' + esc(b.title) + '">' + BBM.coverHTML(b) + '</div>' +
       '<div class="book-meta"><h3>' + esc(b.title) + '</h3><div class="book-author">' + esc(b.author) + '</div>' +
       '<div class="badges"><span class="badge">' + b.lang + '</span>' + (meta ? '<span class="badge">' + esc(meta) + '</span>' : '') +
       (b.stock ? '<span class="badge in">In stock</span>' : '<span class="badge out">Out of stock</span>') + '</div>' +
-      '<button class="view-link" data-view="' + b.id + '">Quick view →</button>' +
       '<div class="price-row"><span class="price">' + BBM.inr(b.price) + '</span>' + (b.mrp > b.price ? '<span class="mrp">' + BBM.inr(b.mrp) + '</span>' : '') + '</div>' +
       '<div class="card-actions"><button class="btn btn-primary btn-sm" data-add="' + b.id + '"' + (b.stock ? '' : ' disabled') + '>' + (b.stock ? 'Add to cart' : 'Unavailable') + '</button></div>' +
       '</div></div></article>';
@@ -375,6 +374,12 @@
   /* ---------- Global events ---------- */
   function bindEvents() {
     document.addEventListener('click', e => {
+      // Open Quick View when a customer clicks the book card, except interactive controls.
+      const bookCard = e.target.closest('.book-card');
+      if (bookCard && !e.target.closest('button,a,input,select,textarea')) {
+        openModal(bookCard.dataset.id);
+        return;
+      }
       const t = e.target.closest('button,a,[data-close]'); if (!t) return;
       if (t.dataset.add) BBM.cart.add(t.dataset.add);
       else if (t.dataset.view) openModal(t.dataset.view);
@@ -387,7 +392,14 @@
       else if (t.hasAttribute('data-close')) document.getElementById('modal').classList.remove('open');
     });
     document.getElementById('overlay').addEventListener('click', () => openDrawer(false));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { openDrawer(false); document.getElementById('modal').classList.remove('open'); } });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { openDrawer(false); document.getElementById('modal').classList.remove('open'); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.cover-wrap[role="button"]')) {
+        e.preventDefault();
+        const card = e.target.closest('.book-card');
+        if (card) openModal(card.dataset.id);
+      }
+    });
     window.addEventListener('bbm:cart', () => { renderBadge(); renderDrawer(); });
     window.addEventListener('storage', e => { if (e.key === KEY) { renderBadge(); renderDrawer(); } });
   }
