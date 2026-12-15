@@ -233,37 +233,28 @@ html.curtain-lock,html.curtain-lock body{overflow:hidden}.curtain{position:fixed
 }
 
 
-/* Bhramari Book Mart: homepage mobile and punctuation refinements */
+/* Bhramari Book Mart: mobile-only typography refinement for the hero statistics. */
 .headline-nowrap { white-space: nowrap; }
 .hero h1 { text-wrap: balance; }
 @media (max-width: 600px) {
-  /* Give the location statistic enough width so it never looks squeezed. */
-  .hero-stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-  }
-  .hero-stats > div { min-width: 0; padding: 12px 11px; }
+  /* Keep all three statistics in one row; only reduce the text size on phones. */
+  .hero-stats { display: flex; align-items: stretch; }
+  .hero-stats > div { flex: 1 1 0; min-width: 0; padding: 10px 7px; }
   .hero-stats > div + div { border-left: 1px solid rgba(244,239,230,.13); }
-  .hero-stats > div:last-child {
-    grid-column: 1 / -1;
-    border-left: 0;
-    border-top: 1px solid rgba(244,239,230,.13);
-  }
-  .hero-stats strong { font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
-  .hero-stats > div:last-child strong { font-size: 1.2rem; letter-spacing: -.015em; }
-  .hero-stats span { font-size: .68rem; line-height: 1.5; }
+  .hero-stats > div:last-child { grid-column: auto; border-left: 1px solid rgba(244,239,230,.13); border-top: 0; }
+  .hero-stats strong { font-size: .98rem; line-height: 1.2; overflow-wrap: normal; }
+  .hero-stats > div:last-child strong { font-size: .82rem; letter-spacing: -.025em; white-space: nowrap; }
+  .hero-stats span { font-size: .58rem; line-height: 1.4; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
   .feature { min-width: 0; }
   .feature p { overflow-wrap: break-word; }
 }
 @media (max-width: 380px) {
-  .hero-stats > div { padding: 10px 9px; }
-  .hero-stats strong { font-size: 1.05rem; }
-  .hero-stats > div:last-child strong { font-size: 1.12rem; }
-  .hero-stats span { font-size: .64rem; }
+  .hero-stats > div { padding: 9px 5px; }
+  .hero-stats strong { font-size: .9rem; }
+  .hero-stats > div:last-child strong { font-size: .74rem; }
+  .hero-stats span { font-size: .54rem; }
 }
-
 
 /* Keep the final punctuation visibly distinct from the last letter. */
 .headline-period { display: inline-block; margin-left: .09em; }
