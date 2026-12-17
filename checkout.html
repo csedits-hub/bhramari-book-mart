@@ -61,14 +61,13 @@
 
           <div class="card-box">
             <h3>3. Payment</h3>
+            <p class="note" style="margin-bottom:14px"><strong>Please do not pay yet.</strong> Choose UPI / QR or Cash on Delivery below, then place your order. The shop owner will calculate the delivery charge and email you a secure link to review the final total. UPI payment instructions will appear only after you approve it; Cash on Delivery remains subject to shop confirmation.</p>
             <div class="pay-tabs" role="tablist">
               <button class="pay-tab on" data-pay="upi" role="tab">UPI / QR</button>
-              <button class="pay-tab" data-pay="card" role="tab">Card</button>
-              <button class="pay-tab" data-pay="netbanking" role="tab">NetBanking</button>
               <button class="pay-tab" data-pay="cod" role="tab">Cash on Delivery</button>
             </div>
 
-            <div class="pay-panel on" id="pay-upi">
+            <div class="pay-panel on" id="pay-upi" style="display:none">
               <div class="qr-box">
                 <div id="qrcode" aria-label="UPI QR code"></div>
                 <div>
@@ -80,15 +79,15 @@
               <p class="note" style="margin-top:14px">We confirm your payment manually on WhatsApp before dispatch. This page does not verify UPI payments automatically.</p>
             </div>
 
-            <div class="pay-panel" id="pay-card">
+            <div class="pay-panel" id="pay-card" style="display:none">
               <p class="note" style="margin-bottom:14px"><strong>Card payments are not enabled yet.</strong> No card details are requested or collected. A verified payment-gateway account must be connected before customers can pay by card. Please choose UPI / QR or Cash on Delivery for now.</p>
             </div>
 
-            <div class="pay-panel" id="pay-netbanking">
+            <div class="pay-panel" id="pay-netbanking" style="display:none">
               <p class="note" style="margin-bottom:14px"><strong>NetBanking is not enabled yet.</strong> Choosing a bank here would not transfer money. A verified payment-gateway account must be connected before customers can pay by NetBanking. Please choose UPI / QR or Cash on Delivery for now.</p>
             </div>
 
-            <div class="pay-panel" id="pay-cod">
+            <div class="pay-panel" id="pay-cod" style="display:none">
               <p>Pay in cash when your books are delivered. Cash on Delivery is subject to confirmation by the shop on WhatsApp.</p>
             </div>
           </div>
@@ -195,7 +194,6 @@ window.addEventListener('bbm:ready', function () {
     const items = BBM.cart.items(); if (!items.length) return;
     $('formError').style.display = 'none';
     if (method === 'card' || method === 'netbanking') return fail('This payment method is not connected to a real payment gateway yet. Please choose UPI / QR or Cash on Delivery.', $('placeOrder'));
-    if (method === 'upi' && !UPI_ID) return fail('The shop has not set its real UPI ID yet. Please contact the shop on WhatsApp.', $('placeOrder'));
     const v = id => $(id).value.trim();
     if (!$('privacyConsent').checked) return fail('Please read the Privacy Notice and agree to the use of your details to process this order.', $('privacyConsent'));
     if (!v('f-name')) return fail('Please enter your name.', $('f-name'));
@@ -212,10 +210,10 @@ window.addEventListener('bbm:ready', function () {
       : String(Date.now()) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
     const order = {
       id, notificationToken, date: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-      items: items.map(i => { const b = BBM.byId(i.id); return { title: b.title, qty: i.qty, price: b.price }; }),
-      sub: BBM.cart.subtotal(), ship: BBM.cart.shipping(), total: BBM.cart.total(),
+      items: items.map(i => { const b = BBM.byId(i.id); return { id: i.id, title: b.title, qty: i.qty, price: b.price }; }),
+      sub: BBM.cart.subtotal(), ship: 0, total: BBM.cart.subtotal(), deliveryChargePending: true,
       method: PAY_LABEL[method] + (method === 'upi' && v('f-utr') ? ' (ref: ' + v('f-utr') + ')' : ''),
-      paymentStatus: method === 'cod' ? 'Pay on delivery — not yet paid' : 'Awaiting shop verification — not automatically verified',
+      paymentStatus: 'Delivery charge pending — do not pay yet',
       name: v('f-name'), phone: v('f-phone'), email: v('f-email'), utr: v('f-utr'),
       addr: v('f-addr') + ', ' + v('f-town') + ' - ' + v('f-pin'), note: v('f-note'),
       privacyConsent: true, privacyNoticeVersion: '2026-12-13', privacyConsentAt: now.toISOString()
@@ -255,9 +253,9 @@ window.addEventListener('bbm:ready', function () {
   function showReceipt(o) {
     $('rId').textContent = o.id; $('rDate').textContent = o.date;
     $('rBody').innerHTML = o.items.map(i => '<tr><td>' + BBM.esc(i.title) + '</td><td>' + i.qty + '</td><td>' + BBM.inr(i.price * i.qty) + '</td></tr>').join('');
-    $('rSub').textContent = BBM.inr(o.sub); $('rShip').textContent = o.ship ? BBM.inr(o.ship) : 'Free'; $('rTotal').textContent = BBM.inr(o.total);
+    $('rSub').textContent = BBM.inr(o.sub); $('rShip').textContent = o.deliveryChargePending ? 'To be confirmed' : (o.ship ? BBM.inr(o.ship) : 'Free'); $('rTotal').textContent = o.deliveryChargePending ? 'Pending approval' : BBM.inr(o.total);
     $('rPay').textContent = o.method; $('rPayStatus').textContent = o.paymentStatus || 'Awaiting shop verification'; $('rAddr').textContent = o.name + ', ' + o.addr + ' · ' + o.phone;
-    $('receiptNotice').textContent = o.paymentStatus && o.paymentStatus.startsWith('Pay on delivery') ? 'Order receipt generated. Payment is due when the books are delivered.' : (o.onlineSaved ? 'Order successfully saved to the shop’s online order dashboard. The owner can view your books, contact details, delivery address, and payment method there. UPI payments must still be verified by the shop.' : 'This order has not been submitted online.');
+    $('receiptNotice').textContent = o.deliveryChargePending ? 'Your order has been saved. No payment is due yet. The shop will calculate the delivery charge and email you a link to approve the final total. Please do not pay until you have approved that total.' : (o.paymentStatus && o.paymentStatus.startsWith('Pay on delivery') ? 'Order receipt generated. Payment is due when the books are delivered.' : (o.onlineSaved ? 'Order successfully saved to the shop’s online order dashboard. UPI payments must still be verified by the shop.' : 'This order has not been submitted online.'));
     $('emptyState').style.display = 'none'; $('checkout').style.display = 'none';
     $('receipt').classList.add('show');
     window.scrollTo({ top: 0, behavior: BBM.REDUCED ? 'auto' : 'smooth' });
@@ -267,7 +265,7 @@ window.addEventListener('bbm:ready', function () {
     let o=null;try{o=JSON.parse(sessionStorage.getItem(ORDER_KEY)||'null');}catch(_){}if(!o){return;}
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const rows=o.items.map(i=>'<tr><td>'+esc(i.title)+'</td><td>'+i.qty+'</td><td>'+BBM.inr(i.price*i.qty)+'</td></tr>').join('');
-    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop; card and netbanking options are demo only.')+'</p></body></html>';
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Bhramari Book Mart Receipt '+esc(o.id)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:35px auto;padding:20px}h1{color:#214332}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-weight:bold}.note{padding:12px;background:#f4f4f4}</style></head><body><h1>Bhramari Book Mart</h1><h2>Order receipt</h2><p><b>Order:</b> '+esc(o.id)+'<br><b>Date:</b> '+esc(o.date)+'</p><table><thead><tr><th>Book</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table><p>Subtotal: '+BBM.inr(o.sub)+'<br>Delivery: '+(o.ship?BBM.inr(o.ship):'Free')+'</p><p class="total">Total: '+BBM.inr(o.total)+'</p><p><b>Payment method:</b> '+esc(o.method)+'<br><b>Payment status:</b> '+esc(o.paymentStatus||'Awaiting confirmation')+'</p><p><b>Deliver to:</b> '+esc(o.name)+', '+esc(o.addr)+' · '+esc(o.phone)+'</p><p class="note">'+esc(o.deliveryChargePending?'No payment is due yet. The shop will email a link to approve the delivery charge and final total.':(o.paymentStatus&&o.paymentStatus.startsWith('Pay on delivery')?'Payment is due when the books are delivered.':'This receipt confirms the order details only. UPI payment is manually verified by the shop; card and netbanking options are demo only.'))+'</p></body></html>';
     const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Bhramari-Receipt-'+o.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   window.addEventListener('bbm:cart', render);
