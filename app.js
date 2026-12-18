@@ -346,7 +346,7 @@
     body.innerHTML = items.map(lineHTML).join('');
     const ship = BBM.cart.shipping();
     foot.innerHTML = '<div class="total-row"><span>Subtotal</span><span>' + BBM.inr(BBM.cart.subtotal()) + '</span></div>' +
-      '<div class="total-row"><span>Delivery</span><span>' + (ship ? BBM.inr(ship) : 'Free') + '</span></div>' +
+     '<div class="total-row"><span>Delivery</span><span>' + (ship ? BBM.inr(ship) : 'Calculated at checkout') + '</span></div>' +
       '<div class="total-row big"><span>Total</span><span>' + BBM.inr(BBM.cart.total()) + '</span></div>' +
       '<a class="btn btn-primary btn-block" href="checkout.html">Checkout</a>';
   }
