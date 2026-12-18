@@ -49,15 +49,7 @@ body{background:radial-gradient(ellipse at 82% 4%,rgba(200,100,50,.12),transpare
       <div class="admin-status" id="ordersStatus" role="status" aria-live="polite">Online order management requires Supabase configuration.</div>
       <div id="ordersList" class="admin-list"></div>
     </section>
-    <section class="admin-panel" id="deliverySettingsPanel" style="grid-column:1/-1">
-      <div class="panel-heading"><div><h2>Delivery &amp; shipping settings</h2><p class="admin-muted">Change the delivery fee and free-delivery threshold. Customers will see the updated amount at checkout.</p></div><span class="section-index">04</span></div>
-      <form id="shippingSettingsForm" class="admin-form">
-        <div class="field"><label for="deliveryCharge">Delivery charge (₹)</label><input id="deliveryCharge" type="number" min="0" step="1" required value="50"></div>
-        <div class="field"><label for="freeDeliveryThreshold">Free delivery when subtotal is (₹ or more)</label><input id="freeDeliveryThreshold" type="number" min="0" step="1" required value="499"></div>
-        <div class="field full"><p class="admin-muted">Set threshold to 0 if you want free delivery on every order. In preview mode these settings stay in this browser. For online mode, run the updated <code>supabase-setup.sql</code> in Supabase so all customers get the same settings.</p></div>
-        <div class="field full admin-actions"><button class="btn btn-primary" type="submit" id="saveShippingBtn">Save delivery settings</button></div>
-      </form><div class="admin-status" id="shippingStatus" role="status" aria-live="polite"></div>
-    </section>
+
   </div>
 </div></main><div id="site-footer"></div>
 <script src="data.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="cloud-config.js"></script><script src="cloud-store.js"></script><script src="app.js"></script><script src="admin.js"></script>
