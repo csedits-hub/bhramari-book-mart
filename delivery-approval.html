@@ -91,9 +91,24 @@
     #upiQr { display: flex; justify-content: center; min-height: 10px; margin: 12px auto; }
     #upiQr img, #upiQr canvas { max-width: 100%; height: auto; }
     footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0; }
-    @media(max-width:480px) {
-      .card { padding: 19px; }
-      .brand { font-size: 26px; }
+    @media(max-width:600px) {
+      body { padding: 14px 10px; }
+      header { padding: 10px 0 18px; }
+      .brand { font-size: 28px; line-height: 1.2; }
+      .subtitle { font-size: 15px; }
+      .card { padding: 22px 18px; border-radius: 16px; }
+      h1 { font-size: 29px; line-height: 1.25; }
+      h2 { font-size: 19px; }
+      p { font-size: 16px; }
+      .muted { font-size: 15px; line-height: 1.65; }
+      .row { font-size: 15px; gap: 10px; padding: 14px 0; }
+      .total { font-size: 21px; }
+      .items { font-size: 16px; line-height: 1.8; }
+      button, .pay-link { font-size: 16px; padding: 17px 16px; min-height: 52px; }
+      .notice { font-size: 15px; padding: 14px; }
+      .qr-wrap { padding: 14px 10px; }
+      #upiQr img, #upiQr canvas { width: min(260px, 100%) !important; height: auto !important; }
+      footer { font-size: 13px; }
     }
   </style>
 </head>
@@ -140,12 +155,8 @@
               <div id="upiPayActions" class="payment-actions"></div>
               <p class="muted">Amount to pay: <strong id="upiPayAmount">—</strong></p>
             </div>
-            <label for="upiReference"><strong>UPI transaction reference</strong></label>
-            <input id="upiReference" type="text" maxlength="120" placeholder="Enter your UPI transaction reference">
-            <button id="referenceBtn" class="primary">Submit Payment Reference</button>
           </div>
           <p id="codMessage" class="muted hidden">Cash on delivery was selected. Pay the confirmed amount on delivery, subject to the store's delivery arrangements.</p>
-          <div id="referenceStatus" class="notice hidden"></div>
         </div>
       </div>
     </section>
@@ -182,7 +193,7 @@
 
     function setBusy(value) {
       busy = value;
-      ["approveBtn", "declineBtn", "referenceBtn"].forEach(id => {
+      ["approveBtn", "declineBtn"].forEach(id => {
         $(id).disabled = value;
       });
     }
@@ -248,8 +259,8 @@
         try {
           new QRCode(qrBox, {
             text: upiUrl,
-            width: 220,
-            height: 220,
+            width: 260,
+            height: 260,
             colorDark: "#182b24",
             colorLight: "#ffffff",
             correctLevel: QRCode.CorrectLevel.M
@@ -315,7 +326,7 @@
       if (approved && data.isUpi && data.upiId) {
         currentUpiId = String(data.upiId).trim();
         paymentInfo.textContent = "UPI ID: " + currentUpiId +
-          ". Pay the confirmed total using the QR code or Pay Now button, then submit the transaction reference below.";
+          ". Scan the QR code or tap Pay with UPI to pay the confirmed total. Please verify the recipient and amount in your UPI app before confirming payment.";
         paymentInfo.classList.remove("hidden");
         $("upiPanel").classList.remove("hidden");
         $("codMessage").classList.add("hidden");
@@ -328,11 +339,6 @@
         $("codMessage").classList.add("hidden");
       }
 
-      if (order.upi_reference) {
-        $("upiReference").value = order.upi_reference;
-        $("referenceStatus").textContent = "Payment reference submitted: " + order.upi_reference;
-        $("referenceStatus").classList.remove("hidden");
-      }
     }
 
     async function perform(action, extra = {}) {
@@ -345,10 +351,6 @@
           message("Your approval has been recorded.", "success");
         } else if (action === "decline") {
           message("Your decision has been recorded.");
-        } else if (action === "submit_reference") {
-          $("referenceStatus").textContent = "Payment reference submitted successfully. The store will verify your payment.";
-          $("referenceStatus").className = "notice success";
-          $("referenceStatus").classList.remove("hidden");
         }
       } catch (error) {
         message(error.message || "Something went wrong. Please try again.", "error");
@@ -366,17 +368,6 @@
     $("declineBtn").addEventListener("click", () => {
       if (!confirm("Are you sure you want to decline this order?")) return;
       perform("decline");
-    });
-
-    $("referenceBtn").addEventListener("click", () => {
-      const reference = $("upiReference").value.trim();
-      if (!reference) {
-        $("referenceStatus").textContent = "Please enter your UPI transaction reference.";
-        $("referenceStatus").className = "notice error";
-        $("referenceStatus").classList.remove("hidden");
-        return;
-      }
-      perform("submit_reference", { reference });
     });
 
     async function init() {
