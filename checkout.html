@@ -172,9 +172,13 @@ window.addEventListener('bbm:ready', function () {
     $('cartLines').innerHTML = items.map(BBM.lineHTML).join('');
     $('sumLines').innerHTML = items.map(i => { const b = BBM.byId(i.id); return '<div class="total-row"><span>' + BBM.esc(b.title) + ' × ' + i.qty + '</span><span>' + BBM.inr(b.price * i.qty) + '</span></div>'; }).join('');
     const sub = BBM.cart.subtotal(), ship = BBM.cart.shipping(), total = BBM.cart.total();
-    $('sumSub').textContent = BBM.inr(sub); $('sumShip').textContent = ship ? BBM.inr(ship) : 'Free'; $('sumTotal').textContent = BBM.inr(total);
+    $('sumSub').textContent = BBM.inr(sub); $('sumShip').textContent = 
+ship ? BBM.inr(ship) : 'Calculated after address confirmation'
+; $('sumTotal').textContent = BBM.inr(total);
     $('upiAmt').textContent = BBM.inr(total);
-    $('freeNote').textContent = ship ? 'Add ' + BBM.inr(BBM.SHIP.freeAbove - sub) + ' more for free delivery.' : 'You get free delivery on this order.';
+    
+$('#freeNote').textContent = 'Delivery charges will be confirmed after your delivery details are entered.';
+
     drawQR(total);
   }
 
