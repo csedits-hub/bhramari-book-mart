@@ -1,18 +1,339 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Approve Delivery Charge — Bhramari Book Mart</title>
-<link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--green:#214332;--ink:#29251f;--muted:#6e6a61;--paper:#fbf8f1;--line:#e7dfd1}*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#f7f1e6,#fffdf8);color:var(--ink);font:15px/1.65 'Plus Jakarta Sans',Arial,sans-serif}.wrap{max-width:760px;margin:36px auto;padding:18px}.brand{font:700 1.8rem 'Playfair Display',Georgia,serif;color:var(--green)}.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,38px);box-shadow:0 20px 60px #33220c12}.muted{color:var(--muted)}h1{font:700 clamp(1.8rem,5vw,2.5rem)/1.15 'Playfair Display',Georgia,serif;margin:10px 0 8px}h2{font-size:1.05rem;margin-top:24px}.summary{border-collapse:collapse;width:100%;margin:16px 0}.summary td{padding:9px 0;border-bottom:1px solid var(--line)}.summary td:last-child{text-align:right;font-variant-numeric:tabular-nums}.total td{font-size:1.25rem;font-weight:800;color:var(--green);border-bottom:0;padding-top:16px}.btn{display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:999px;padding:13px 20px;background:var(--green);color:white;font:700 .92rem inherit;cursor:pointer;text-decoration:none}.btn.secondary{background:#f5f0e6;color:var(--green);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.notice{padding:13px 15px;border-radius:12px;background:#f6f1e6;color:#514b40}.error{background:#fff0eb;color:#9a3412}.book-list{padding-left:22px}.qr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:inline-block;min-height:20px}.field{display:grid;gap:6px;margin:14px 0}.field input{font:inherit;border:1px solid #cfc5b5;border-radius:10px;padding:12px}.hidden{display:none!important}footer{color:var(--muted);font-size:.8rem;text-align:center;margin:18px 0}@media(max-width:520px){.wrap{padding:12px;margin:15px auto}.actions .btn{width:100%}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182b24">
+  <title>Delivery Charge Approval | Bhramari Book Mart</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green: #214332;
+      --ink: #29251f;
+      --muted: #6e6a61;
+      --paper: #fbf8f1;
+      --line: #e7dfd1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(145deg,#f4eee2,#fbf8f1 55%,#e8eee6);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans",sans-serif;
+      min-height: 100vh;
+      padding: 28px 16px;
+    }
+    .wrap { max-width: 650px; margin: auto; }
+    header { text-align: center; padding: 16px 0 26px; }
+    .brand { font: 700 30px "Playfair Display",serif; color: var(--green); }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .card {
+      background: #fffdf9;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 25px;
+      box-shadow: 0 15px 45px #29251f0d;
+      margin-bottom: 16px;
+    }
+    h1 { font: 700 25px "Playfair Display",serif; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 22px 0 12px; }
+    p { line-height: 1.65; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .notice {
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #f2f0e9;
+      line-height: 1.6;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .notice.error { background: #fff0ed; color: #963c2c; }
+    .notice.success { background: #eaf5ec; color: #245b35; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .row span:first-child { color: var(--muted); }
+    .row span:last-child { text-align: right; overflow-wrap: anywhere; }
+    .total { font-weight: 700; font-size: 18px; color: var(--green); }
+    .items { padding-left: 20px; line-height: 1.9; font-size: 14px; }
+    button {
+      width: 100%;
+      padding: 14px 16px;
+      border: 0;
+      border-radius: 10px;
+      font: 700 14px "Plus Jakarta Sans",sans-serif;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:disabled { opacity: .55; cursor: wait; }
+    .primary { background: var(--green); color: white; }
+    .secondary { background: #eee9df; color: var(--ink); }
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d9d0c1;
+      border-radius: 9px;
+      margin: 8px 0;
+      font: inherit;
+    }
+    .hidden { display: none !important; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0; }
+    @media(max-width:480px) {
+      .card { padding: 19px; }
+      .brand { font-size: 26px; }
+    }
+  </style>
 </head>
-<body><main class="wrap"><div class="brand">Bhramari Book Mart</div><p class="muted">Order delivery confirmation</p><section class="card"><div id="loading" class="notice">Loading your order securely…</div><div id="error" class="notice error hidden" role="alert"></div><div id="content" class="hidden"><p class="muted" id="orderMeta"></p><h1 id="heading">Review your delivery charge</h1><p id="intro">Please review the delivery charge and final total before deciding.</p><h2>Books in your order</h2><ul id="items" class="book-list"></ul><table class="summary"><tr><td>Book subtotal</td><td id="subtotal"></td></tr><tr><td>Delivery charge</td><td id="delivery"></td></tr><tr class="total"><td>Final total</td><td id="total"></td></tr></table><div id="pendingActions"><div class="notice">No payment is due until you approve the final total. If you decline, the shop can contact you about another delivery option.</div><div class="actions"><button class="btn" id="approveBtn">Approve total and continue</button><button class="btn secondary" id="declineBtn">Decline this total</button></div></div><div id="paymentArea" class="hidden"><div id="codNote" class="notice hidden">You approved the total. Your order is set to Cash on Delivery, subject to the shop's confirmation. Pay the approved total only when the books are delivered.</div><div id="upiArea" class="hidden"><h2>Pay the approved amount by UPI</h2><p>Scan the QR code or open your UPI app. Pay exactly <strong id="upiAmount"></strong>. The shop will manually verify the transaction before dispatch.</p><div id="qr" class="qr"></div><p><a id="upiLink" class="btn" href="#">Open UPI app</a></p><div class="field"><label for="reference"><strong>UPI transaction/reference ID</strong></label><input id="reference" maxlength="200" placeholder="Enter the reference after paying"></div><button class="btn" id="submitReference">Submit reference to the shop</button><p class="muted" id="refStatus"></p></div></div><div id="declinedArea" class="notice hidden">You declined this delivery charge. No payment has been requested. Please contact Bhramari Book Mart if you would like a revised quote.</div><p id="status" class="muted" role="status" aria-live="polite"></p></div></section><footer>Never share your UPI PIN or OTP. This page will never ask for either.</footer></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="cloud-config.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-(()=>{'use strict';const $=id=>document.getElementById(id);const params=new URLSearchParams(location.search);const token=params.get('token')||'';const cfg=window.BBM_SUPABASE_CONFIG||{};let client=null,order=null;const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function fail(msg){$('loading').classList.add('hidden');$('error').textContent=msg;$('error').classList.remove('hidden')}function invoke(action,extra={}){return client.functions.invoke('customer-delivery-response',{body:{token,action,...extra}}).then(({data,error})=>{if(error)throw error;if(!data||data.error)throw new Error(data?.error||'Could not process this request.');return data})}function upiUri(amount){return 'upi://pay?pa='+encodeURIComponent(order.upiId)+'&pn='+encodeURIComponent('Bhramari Book Mart')+'&am='+encodeURIComponent(Number(amount).toFixed(2))+'&cu=INR&tn='+encodeURIComponent('Order '+order.id)}function render(data){order=data.order;order.upiId=data.upiId||'';$('loading').classList.add('hidden');$('content').classList.remove('hidden');$('orderMeta').textContent='Order '+order.id;$('items').innerHTML=(Array.isArray(order.items)?order.items:[]).map(i=>'<li>'+esc(i.title||i.name||'Book')+' × '+Number(i.qty||i.quantity||1)+'</li>').join('');$('subtotal').textContent=money(order.subtotal);$('delivery').textContent=money(order.delivery_fee);$('total').textContent=money(order.total);const status=String(order.delivery_charge_status||'').toLowerCase();$('pendingActions').classList.toggle('hidden',status!=='quoted');$('declinedArea').classList.toggle('hidden',status!=='declined');$('paymentArea').classList.toggle('hidden',status!=='approved');if(status==='approved'){$('heading').textContent='Final total approved';$('intro').textContent='Thank you. Your approval is recorded. Continue with the payment method selected for this order.';$('pendingActions').classList.add('hidden');if(data.isCod){$('codNote').classList.remove('hidden');$('upiArea').classList.add('hidden')}else if(data.isUpi){$('codNote').classList.add('hidden');$('upiArea').classList.remove('hidden');$('upiAmount').textContent=money(order.total);if(order.upiId){const uri=upiUri(order.total);$('upiLink').href=uri;$('qr').innerHTML='';if(window.QRCode)new QRCode($('qr'),{text:uri,width:190,height:190,colorDark:'#1C1917',colorLight:'#ffffff'});else $('qr').textContent='QR could not load. Use the UPI app link.'}else{$('qr').textContent='The shop has not configured its UPI ID yet. Please contact the shop before paying.';$('upiLink').classList.add('hidden')}if(order.upi_reference){$('reference').value=order.upi_reference;$('refStatus').textContent='A reference has already been submitted. You may update it if needed.'}}else{$('intro').textContent='The total is approved. Please contact the shop to arrange payment; this payment method is not enabled for online payment.'}}else if(status==='declined'){$('heading').textContent='Delivery charge declined';$('intro').textContent='Your response has been recorded.';$('pendingActions').classList.add('hidden')}else{$('heading').textContent='Review your delivery charge';$('intro').textContent='Please review the delivery charge and final total before deciding.'}}
-$('approveBtn').addEventListener('click',async()=>{const b=$('approveBtn');b.disabled=true;b.textContent='Recording approval…';try{const d=await invoke('approve');render(d);$('status').textContent='Approval recorded. You can now pay the approved amount.'}catch(e){$('status').textContent=e.message||'Could not approve the total.'}finally{b.disabled=false;b.textContent='Approve total and continue'}});$('declineBtn').addEventListener('click',async()=>{if(!confirm('Decline this delivery charge? No payment will be requested.'))return;const b=$('declineBtn');b.disabled=true;try{const d=await invoke('decline');render(d);$('status').textContent='Your response has been recorded.'}catch(e){$('status').textContent=e.message||'Could not record your response.'}finally{b.disabled=false}});$('submitReference').addEventListener('click',async()=>{const reference=$('reference').value.trim();if(reference.length<4){$('refStatus').textContent='Enter the transaction/reference ID shown by your UPI app.';return}const b=$('submitReference');b.disabled=true;try{const d=await invoke('submit_reference',{reference});render(d);$('refStatus').textContent='Reference submitted. The shop must verify the payment before dispatch.';$('status').textContent='Reference submitted; payment is not marked paid automatically.'}catch(e){$('refStatus').textContent=e.message||'Could not submit the reference.'}finally{b.disabled=false}});
-(async()=>{if(!token){fail('This approval link is missing its token. Please open the complete link from the email.');return}if(!cfg.url||!cfg.anonKey||!window.supabase){fail('The online store configuration could not be loaded. Please contact the shop.');return}client=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:false,autoRefreshToken:false}});try{const d=await invoke('view');render(d)}catch(e){fail(e.message||'Could not load this order. Please use the latest approval email.')}})();})();
-</script></body></html>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">Bhramari Book Mart</div>
+      <div class="subtitle">Your books, delivered with care</div>
+    </header>
+
+    <section class="card">
+      <h1>Delivery Charge Confirmation</h1>
+      <p class="muted">Please review your order and confirm the final amount before we proceed.</p>
+      <div id="message" class="notice">Loading your order details…</div>
+
+      <div id="orderPanel" class="hidden">
+        <div class="row"><span>Order number</span><strong id="orderNumber">—</strong></div>
+        <div class="row"><span>Customer</span><span id="customerName">—</span></div>
+
+        <h2>Books in your order</h2>
+        <ul id="items" class="items"></ul>
+
+        <div class="row"><span>Books subtotal</span><span id="subtotal">—</span></div>
+        <div class="row"><span>Delivery Charge</span><span id="deliveryFee">—</span></div>
+        <div class="row total"><span>Final total</span><span id="total">—</span></div>
+
+        <p class="muted">The final total includes the books and the confirmed delivery charge.</p>
+
+        <div id="paymentInfo" class="notice hidden"></div>
+
+        <div id="decisionButtons">
+          <button id="approveBtn" class="primary">Approve Final Total</button>
+          <button id="declineBtn" class="secondary">Decline Order</button>
+        </div>
+
+        <div id="approvedPanel" class="hidden">
+          <div class="notice success">You approved the final total. Please follow the payment instructions below.</div>
+          <div id="upiPanel" class="hidden">
+            <label for="upiReference"><strong>UPI transaction reference</strong></label>
+            <input id="upiReference" type="text" maxlength="120" placeholder="Enter your UPI transaction reference">
+            <button id="referenceBtn" class="primary">Submit Payment Reference</button>
+          </div>
+          <p id="codMessage" class="muted hidden">Cash on delivery was selected. Pay the confirmed amount on delivery, subject to the store's delivery arrangements.</p>
+          <div id="referenceStatus" class="notice hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>© Bhramari Book Mart · Please contact the store if you need help with your order.</footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="cloud-config.js"></script>
+  <script>
+  (() => {
+    "use strict";
+
+    const $ = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const token = params.get("token") || "";
+    const cfg = window.BBM_SUPABASE_CONFIG;
+
+    let client;
+    let currentOrder;
+    let busy = false;
+
+    const money = value => new Intl.NumberFormat("en-IN", {
+      style: "currency", currency: "INR", maximumFractionDigits: 2
+    }).format(Number(value || 0));
+
+    function message(text, type = "") {
+      $("message").textContent = text;
+      $("message").className = "notice" + (type ? " " + type : "");
+      $("message").classList.remove("hidden");
+    }
+
+    function setBusy(value) {
+      busy = value;
+      ["approveBtn", "declineBtn", "referenceBtn"].forEach(id => {
+        $(id).disabled = value;
+      });
+    }
+
+    async function callFunction(action, extra = {}) {
+      const { data, error } = await client.functions.invoke(
+        "customer-delivery-response",
+        { body: { token, action, ...extra } }
+      );
+
+      if (error) {
+        let detail = error.message || "Request failed.";
+        try {
+          const response = error.context;
+          if (response && typeof response.json === "function") {
+            const body = await response.json();
+            if (body.error) detail = body.error;
+          }
+        } catch (_) {}
+        throw new Error(detail);
+      }
+
+      if (!data || data.error) {
+        throw new Error(data?.error || "The server returned an unexpected response.");
+      }
+      return data;
+    }
+
+    function showOrder(data) {
+      const order = data.order;
+      if (!order) throw new Error("Order details were not returned.");
+
+      currentOrder = order;
+      $("orderNumber").textContent = order.order_number || order.id || "—";
+      $("customerName").textContent = order.customer_name || "—";
+      $("subtotal").textContent = money(order.subtotal);
+      $("deliveryFee").textContent = money(order.delivery_fee);
+      $("total").textContent = money(order.total);
+
+      const items = Array.isArray(order.items) ? order.items : [];
+      $("items").replaceChildren();
+
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.textContent = "Order items";
+        $("items").appendChild(li);
+      } else {
+        items.forEach(item => {
+          const li = document.createElement("li");
+          const title = String(item.title || item.name || "Book");
+          li.textContent = title + " × " + Number(item.qty || item.quantity || 1);
+          $("items").appendChild(li);
+        });
+      }
+
+      $("orderPanel").classList.remove("hidden");
+
+      const status = String(order.delivery_charge_status || "").toLowerCase();
+      const paymentStatus = String(order.payment_status || "").toLowerCase();
+      const approved = Boolean(order.customer_approved_at) ||
+        ["approved", "customer_approved"].includes(status);
+      const declined = Boolean(order.customer_declined_at) ||
+        ["declined", "customer_declined"].includes(status);
+
+      $("decisionButtons").classList.toggle("hidden", approved || declined);
+      $("approvedPanel").classList.toggle("hidden", !approved);
+
+      if (declined) {
+        message("You declined this order. Please contact the store if you would like to discuss it.");
+      } else if (approved) {
+        message("Your order's final total has been approved.", "success");
+      } else {
+        message("Please review the final total and choose an option.");
+      }
+
+      const paymentInfo = $("paymentInfo");
+      paymentInfo.classList.add("hidden");
+
+      if (approved && data.isUpi && data.upiId) {
+        paymentInfo.textContent = "UPI ID: " + data.upiId +
+          ". Pay the confirmed total using your UPI app, then submit the transaction reference below.";
+        paymentInfo.classList.remove("hidden");
+        $("upiPanel").classList.remove("hidden");
+        $("codMessage").classList.add("hidden");
+      } else if (approved && data.isCod) {
+        $("upiPanel").classList.add("hidden");
+        $("codMessage").classList.remove("hidden");
+      } else {
+        $("upiPanel").classList.add("hidden");
+        $("codMessage").classList.add("hidden");
+      }
+
+      if (order.upi_reference) {
+        $("upiReference").value = order.upi_reference;
+        $("referenceStatus").textContent = "Payment reference submitted: " + order.upi_reference;
+        $("referenceStatus").classList.remove("hidden");
+      }
+    }
+
+    async function perform(action, extra = {}) {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const data = await callFunction(action, extra);
+        if (data.order) showOrder(data);
+        if (action === "approve") {
+          message("Your approval has been recorded.", "success");
+        } else if (action === "decline") {
+          message("Your decision has been recorded.");
+        } else if (action === "submit_reference") {
+          $("referenceStatus").textContent = "Payment reference submitted successfully. The store will verify your payment.";
+          $("referenceStatus").className = "notice success";
+          $("referenceStatus").classList.remove("hidden");
+        }
+      } catch (error) {
+        message(error.message || "Something went wrong. Please try again.", "error");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    $("approveBtn").addEventListener("click", () => {
+      if (!currentOrder) return;
+      if (!confirm("Approve the final total of " + money(currentOrder.total) + "?")) return;
+      perform("approve");
+    });
+
+    $("declineBtn").addEventListener("click", () => {
+      if (!confirm("Are you sure you want to decline this order?")) return;
+      perform("decline");
+    });
+
+    $("referenceBtn").addEventListener("click", () => {
+      const reference = $("upiReference").value.trim();
+      if (!reference) {
+        $("referenceStatus").textContent = "Please enter your UPI transaction reference.";
+        $("referenceStatus").className = "notice error";
+        $("referenceStatus").classList.remove("hidden");
+        return;
+      }
+      perform("submit_reference", { reference });
+    });
+
+    async function init() {
+      if (!token) {
+        message("This approval link is missing its token. Please open the complete link provided by the store.", "error");
+        return;
+      }
+
+      if (!cfg || !cfg.url || !cfg.anonKey || !window.supabase) {
+        message("The store connection could not be initialized. Please contact the store.", "error");
+        return;
+      }
+
+      client = window.supabase.createClient(cfg.url, cfg.anonKey);
+
+      try {
+        const data = await callFunction("view");
+        showOrder(data);
+      } catch (error) {
+        message(error.message || "Could not load your order. Please try again or contact the store.", "error");
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
